@@ -425,7 +425,7 @@
       const front = surf(stretch(0, -Math.sqrt(Math.max(0, 1 - zEyeU * zEyeU)), zEyeU));
 
       // Точка 4: Кончик носа (на глубине -r0, на экваторе)
-      const noseTip = surf(stretch(0, -1.1, -1));
+      const noseTip = surf(stretch(0, -1.1, -0.5));
 
       // Точка 5: Подбородок
       const chinMid = [0, -s.chin_front, zChin];
