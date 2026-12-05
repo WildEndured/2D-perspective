@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Голова Лумиса: 3D</title>
+  <title>Аниме Голова: 3D</title>
   <style>
     :root {
       --bg: #1e1e2f;
@@ -172,14 +172,13 @@
 <body>
 
   <header>
-    <h1>🧠 Голова Лумиса</h1>
+    <h1>🧠 Аниме Голова: 3D</h1>
     <button class="btn btn-primary" id="downloadSvgBtn" style="flex: 0 0 auto; padding: 0.5rem 1rem;">Скачать SVG</button>
   </header>
 
   <div class="main-layout">
     <div class="canvas-area">
       <div class="main-view">
-        <!-- Чистый холст без осей и сетки -->
         <svg id="svg-main" width="500" height="500" viewBox="-300 -300 600 600">
           <g id="layer-main"></g>
         </svg>
@@ -248,8 +247,16 @@
       return r;
     }
 
+    function lerp3D(p1, p2, t) {
+      return [
+        p1[0] + (p2[0] - p1[0]) * t,
+        p1[1] + (p2[1] - p1[1]) * t,
+        p1[2] + (p2[2] - p1[2]) * t
+      ];
+    }
+
     // ==========================================
-    // 2. ЯДРО ГЕНЕРАЦИИ ГОЛОВЫ ЛУМИСА
+    // 2. ЯДРО ГЕНЕРАЦИИ ГОЛОВЫ (С АНИМЕ-ПРОФИЛЕМ)
     // ==========================================
     const SHAPE_PARAMS = [
       { key: 'cut',        label: 'Ширина головы',           min: 0.4,  max: 0.95, step: 0.01, def: 0.73, group: 'Голова (сфера)' },
@@ -262,24 +269,28 @@
       { key: 'jaw_len',    label: '⑦ Длина челюсти',         min: 0,    max: 1.2,  step: 0.01, def: 0.4,  group: 'Челюсть' },
       { key: 'jaw_tilt',   label: '⑦ Наклон челюсти',        min: -40,  max: 70,   step: 1,    def: 10,   group: 'Челюсть', unit: '°' },
       { key: 'jaw_x',      label: 'Ⓑ Ширина скулы',          min: 0.2,  max: 0.95, step: 0.01, def: 0.62, group: 'Челюсть' },
-      { key: 'chin_len',   label: 'Ⓒ Высота подбородка',     min: 0.5,  max: 1.5,  step: 0.01, def: 1.0,  group: 'Подбородок' },
+      { key: 'chin_height',label: 'Ⓒ Высота подбородка',     min: 0.5,  max: 1.5,  step: 0.01, def: 1.0,  group: 'Подбородок' },
       { key: 'chin_front', label: 'Ⓒ Выступ подбородка',     min: 0.4,  max: 1.4,  step: 0.01, def: 0.85, group: 'Подбородок' },
       { key: 'chin_w',     label: 'Ⓒ Ширина подбородка',     min: 0.03, max: 0.6,  step: 0.01, def: 0.22, group: 'Подбородок' },
       { key: 'chin_round', label: 'Ⓒ Скругление подбородка', min: 0,    max: 1,    step: 0.01, def: 0.5,  group: 'Подбородок' },
     ];
 
     const PRESETS = {
-      standard: { r0: 0.68, eye: 0.0,   jaw_len: 0.40, jaw_x: 0.62, chin_len: 1.0,  chin_w: 0.22 },
-      youth:    { r0: 0.70, eye: -0.1,  jaw_len: 0.45, jaw_x: 0.60, chin_len: 1.05, chin_w: 0.18 },
-      girl:     { r0: 0.64, eye: -0.35, jaw_len: 0.30, jaw_x: 0.55, chin_len: 0.85, chin_w: 0.16 },
-      child:    { r0: 0.58, eye: -0.6,  jaw_len: 0.20, jaw_x: 0.60, chin_len: 0.65, chin_w: 0.25 },
+      standard: { r0: 0.68, eye: 0.0,   jaw_len: 0.40, jaw_x: 0.62, chin_height: 1.0,  chin_w: 0.22 },
+      youth:    { r0: 0.70, eye: -0.1,  jaw_len: 0.45, jaw_x: 0.60, chin_height: 1.05, chin_w: 0.18 },
+      girl:     { r0: 0.64, eye: -0.35, jaw_len: 0.30, jaw_x: 0.55, chin_height: 0.85, chin_w: 0.16 },
+      child:    { r0: 0.58, eye: -0.6,  jaw_len: 0.20, jaw_x: 0.60, chin_height: 0.65, chin_w: 0.25 },
     };
 
     let headParams = {};
+    const DEFAULT_PARAMS = {
+      cut: 0.73, top: 1.0, back: 1.0, r0: 0.68, eye: 0.0, forehead: 1.0,
+      jaw_start: 0, jaw_len: 0.4, jaw_tilt: 10, jaw_x: 0.62,
+      chin_height: 1.0, chin_front: 0.85, chin_w: 0.22, chin_round: 0.5
+    };
+
     function defaultShape() {
-      const s = {};
-      for (const p of SHAPE_PARAMS) s[p.key] = p.def;
-      return s;
+      return { ...DEFAULT_PARAMS };
     }
     headParams = defaultShape();
 
@@ -287,7 +298,6 @@
     const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
     const len = (a) => Math.hypot(a[0], a[1], a[2]);
     const norm = (a) => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
-    const mirror = (a) => [-a[0], a[1], a[2]];
 
     function makeBall({ cut, r0, top = 1, back = 1 }) {
       const width = cut / Math.sqrt(1 - r0 * r0);
@@ -300,35 +310,6 @@
       };
     }
 
-    function rounded(items, radius) {
-      const pts0 = [];
-      for (const it of items) if (!pts0.length || len(sub(it.p, pts0[pts0.length - 1].p)) > 1e-6) pts0.push(it);
-      if (pts0.length < 3) return { pts: pts0.map((it) => it.p), corners: [] };
-      const out = [pts0[0].p]; const corners = [];
-      for (let i = 1; i < pts0.length - 1; i++) {
-        const P = pts0[i - 1].p, V = pts0[i].p, N = pts0[i + 1].p;
-        const kk = pts0[i].k ?? 0;
-        const d1 = sub(V, P), d2 = sub(N, V);
-        const L1 = len(d1), L2 = len(d2), u1 = norm(d1), u2 = norm(d2);
-        const cos = Math.max(-1, Math.min(1, u1[0] * u2[0] + u1[1] * u2[1] + u1[2] * u2[2]));
-        const turn = Math.acos(cos);
-        if (turn < 1e-3) { out.push(V); corners.push({ v: V, p: V }); continue; }
-        const base = radius * Math.tan(Math.min(turn, Math.PI * 0.95) / 2);
-        const t1 = Math.min(Math.max(base, kk * 0.5 * L1), L1 * 0.5);
-        const t2 = Math.min(Math.max(base, kk * 0.5 * L2), L2 * 0.5);
-        const T1 = [V[0] - u1[0] * t1, V[1] - u1[1] * t1, V[2] - u1[2] * t1];
-        const T2 = [V[0] + u2[0] * t2, V[1] + u2[1] * t2, V[2] + u2[2] * t2];
-        const STEPS = 2 * (3 + Math.round(kk * 9));
-        for (let j = 0; j <= STEPS; j++) {
-          const s = j / STEPS, a = (1 - s) * (1 - s), b = 2 * s * (1 - s), c = s * s;
-          out.push([a * T1[0] + b * V[0] + c * T2[0], a * T1[1] + b * V[1] + c * T2[1], a * T1[2] + b * V[2] + c * T2[2]]);
-        }
-        corners.push({ v: V, p: [0.25 * T1[0] + 0.5 * V[0] + 0.25 * T2[0], 0.25 * T1[1] + 0.5 * V[1] + 0.25 * T2[1], 0.25 * T1[2] + 0.5 * V[2] + 0.25 * T2[2]] });
-      }
-      out.push(pts0[pts0.length - 1].p);
-      return { pts: out, corners };
-    }
-
     function buildHead(input, lift = 0) {
       const s = input;
       const ball = makeBall(s);
@@ -336,7 +317,7 @@
       const zEye = s.eye * r0;
       const zHair = Math.min(s.forehead * r0, 0.98 * s.top);
       const zNose = -r0;
-      const zChin = -r0 - r0 * s.chin_len;
+      const zChin = -r0 - r0 * s.chin_height;
       const xPlane = cut + lift;
 
       const surf = (p) => { const n = normal(...p); return [p[0] + n[0] * lift, p[1] + n[1] * lift, p[2] + n[2] * lift]; };
@@ -345,26 +326,7 @@
       const lines = [];
       const add = (id, color, pts, closed = false) => lines.push({ id, color, closed, pts });
 
-      const ring = (z) => {
-        const zu = z / ball.sz(z);
-        const rho = Math.sqrt(Math.max(0, 1 - zu * zu));
-        const half = width * rho;
-        const at = (t) => surf(stretch(half * Math.cos(t), rho * Math.sin(t), zu));
-        if (half <= cut * (1 + 1e-6)) {
-          const pts = [];
-          for (let i = 0; i < 128; i++) pts.push(at((i / 128) * Math.PI * 2));
-          return [{ pts, closed: true }];
-        }
-        const t0 = Math.acos(cut / half);
-        const arc = (a, b) => {
-          const n = Math.max(8, Math.round((128 * (b - a)) / (Math.PI * 2)));
-          const pts = [];
-          for (let i = 0; i <= n; i++) pts.push(at(a + ((b - a) * i) / n));
-          return { pts, closed: false };
-        };
-        return [arc(-Math.PI + t0, -t0), arc(t0, Math.PI - t0)];
-      };
-
+      // 1. Основной круг (череп)
       const pts1 = [];
       for (let i = 0; i < 128; i++) {
         const t = (i / 128) * Math.PI * 2;
@@ -372,55 +334,133 @@
       }
       add('1', 'red', pts1, true);
 
+      // 2, 4, 5. Кольца
       for (const [id, color, z] of [['2', 'red', zEye], ['4', 'blue', zHair], ['5', 'blue', zNose]]) {
-        const parts = ring(z);
-        for (const part of parts) add(id, color, part.pts, part.closed);
+        const zu = z / ball.sz(z);
+        const rho = Math.sqrt(Math.max(0, 1 - zu * zu));
+        const half = width * rho;
+        const at = (t) => surf(stretch(half * Math.cos(t), rho * Math.sin(t), zu));
+        if (half <= cut * (1 + 1e-6)) {
+          const pts = [];
+          for (let i = 0; i < 128; i++) pts.push(at((i / 128) * Math.PI * 2));
+          add(id, color, pts, true);
+        } else {
+          const t0 = Math.acos(cut / half);
+          const arc = (a, b) => {
+            const n = Math.max(8, Math.round((128 * (b - a)) / (Math.PI * 2)));
+            const pts = [];
+            for (let i = 0; i <= n; i++) pts.push(at(a + ((b - a) * i) / n));
+            add(id, color, pts, false);
+          };
+          arc(-Math.PI + t0, -t0);
+          arc(t0, Math.PI - t0);
+        }
       }
 
+      // 3. Боковые кольца
       for (const sx of [1, -1]) {
         const x = sx * xPlane;
         const circle = [];
         for (let i = 0; i < 128; i++) circle.push(rim((i / 128) * Math.PI * 2, x));
         add('3', 'red', circle, true);
-        add('3', 'red', [rim(Math.PI / 2, x), rim(-Math.PI / 2, x)]);
-        add('3', 'red', [rim(Math.PI, x), rim(0, x)]);
       }
 
-      const A = rim(rad(-90 - s.jaw_start));
-      const tilt = rad(s.jaw_tilt);
-      const B = [s.jaw_x, A[1] - s.jaw_len * Math.sin(tilt), A[2] - s.jaw_len * Math.cos(tilt)];
-      const Cf = [s.chin_w, -s.chin_front, zChin];
-      const k = s.chin_round;
-      
-      const jaw = rounded([
-        { p: A }, { p: B, k: 0 }, { p: Cf, k },
-        { p: mirror(Cf), k }, { p: mirror(B), k: 0 }, { p: mirror(A) },
-      ], 0.05);
-      add('7', 'blue', jaw.pts);
-
-      let closestToCf = jaw.pts[0];
-      let minDist = Infinity;
-      for (const pt of jaw.pts) {
-        const d = len(sub(pt, Cf));
-        if (d < minDist) { minDist = d; closestToCf = pt; }
-      }
-      const CfR = closestToCf;
-      const CfL = mirror(CfR);
-
+      // 6. Центральная линия
       const zEyeU = zEye / ball.sz(zEye);
-      const eyeEdge = [xPlane, -Math.sqrt(Math.max(0, r0 * r0 - zEyeU * zEyeU)), zEye];
-      add('8', 'blue', [CfR, eyeEdge]);
-      add('8', 'blue', [CfL, mirror(eyeEdge)]);
-
       const front = surf(stretch(0, -Math.sqrt(Math.max(0, 1 - zEyeU * zEyeU)), zEyeU));
       const chinMid = [0, -s.chin_front, zChin];
       add('6', 'red', [front, chinMid]);
 
-      return { lines };
+      // ==========================================
+      // АНИМЕ-ЧЕЛЮСТЬ С ИНТЕРПОЛЯЦИЕЙ ПРОФИЛЯ
+      // ==========================================
+      const l4 = zChin + r0; // Примерная линия подбородка
+      const cy = 0; // Центр по Y
+      
+      // Смещения на основе параметров (как в старом коде)
+      const dyHeight = (s.chin_height - DEFAULT_PARAMS.chin_height) * r0 * 1.5;
+      const dyJaw = (s.jaw_len - DEFAULT_PARAMS.jaw_len) * r0 * 1.5;
+      const tiltRad = (s.jaw_tilt - DEFAULT_PARAMS.jaw_tilt) * Math.PI / 180;
+      const tiltY = Math.sin(tiltRad) * r0 * 0.5;
+
+      // Базовые точки для ФРОНТАЛЬНОГО вида (X=ширина, Y=высота, Z=глубина)
+      const frontJaw = {
+        L_hinge: [-width * 0.75, cy + r0 * 0.1, -r0 * 0.5],
+        L_angle: [-width * 0.65, cy + r0 * 0.45, r0 * 0.2],
+        L_chin:  [-width * 0.25, l4 + dyHeight, r0 * 0.3],
+        R_hinge: [width * 0.75, cy + r0 * 0.1, -r0 * 0.5],
+        R_angle: [width * 0.65, cy + r0 * 0.45, r0 * 0.2],
+        R_chin:  [width * 0.25, l4 + dyHeight, r0 * 0.3],
+        mouth:   [0, cy + r0 * 0.6, r0 * 0.5],
+        forehead:[0, cy - r0 * 0.4, r0 * 0.4]
+      };
+
+      // Базовые точки для ПРОФИЛЯ (Аниме-стиль, P0-P5)
+      // Левый профиль (лицо смотрит в +Z, мы видим -X сторону)
+      const profileLeft = {
+        P0_back:   [-width * 0.9, cy - r0 * 0.2, -r0 * 0.8],
+        P1_hinge:  [-width * 0.95, cy + r0 * 0.1, -r0 * 0.7],
+        P2_angle:  [-width * 0.8, cy + r0 * 0.45 + dyJaw + tiltY, -r0 * 0.4],
+        P3_chin:   [-width * 0.15, l4 + dyHeight, r0 * 0.1],
+        P4_mouth:  [-width * 0.05, cy + r0 * 0.6, r0 * 0.6],
+        P5_fore:   [-width * 0.1, cy - r0 * 0.4, r0 * 0.5]
+      };
+
+      // Правый профиль (зеркально по X и Z)
+      const profileRight = {
+        P0_back:   [width * 0.9, cy - r0 * 0.2, -r0 * 0.8],
+        P1_hinge:  [width * 0.95, cy + r0 * 0.1, -r0 * 0.7],
+        P2_angle:  [width * 0.8, cy + r0 * 0.45 + dyJaw + tiltY, -r0 * 0.4],
+        P3_chin:   [width * 0.15, l4 + dyHeight, r0 * 0.1],
+        P4_mouth:  [width * 0.05, cy + r0 * 0.6, r0 * 0.6],
+        P5_fore:   [width * 0.1, cy - r0 * 0.4, r0 * 0.5]
+      };
+
+      // Функция интерполяции в зависимости от угла поворота Y (yaw)
+      // Мы передадим текущий угол поворота из render()
+      return { 
+        lines, 
+        getAnimeJaw: (yaw) => {
+          // t = 0 (анфас), t = 1 (полный профиль)
+          const t = Math.abs(Math.sin(yaw));
+          const isRight = Math.sin(yaw) < 0;
+
+          const p = isRight ? profileRight : profileLeft;
+          const f = isRight ? 
+            { hinge: frontJaw.R_hinge, angle: frontJaw.R_angle, chin: frontJaw.R_chin } :
+            { hinge: frontJaw.L_hinge, angle: frontJaw.L_angle, chin: frontJaw.L_chin };
+
+          // Интерполированные точки челюсти
+          const hinge = lerp3D(f.hinge, p.P1_hinge, t);
+          const angle = lerp3D(f.angle, p.P2_angle, t);
+          const chin = lerp3D(f.chin, p.P3_chin, t);
+          const mouth = lerp3D(frontJaw.mouth, p.P4_mouth, t);
+          const fore = lerp3D(frontJaw.forehead, p.P5_fore, t);
+          const back = lerp3D(f.hinge, p.P0_back, t); // Упрощённо для замыкания
+
+          const jawLine = [back, hinge, angle, chin, mouth, fore];
+          
+          // Добавляем линию челюсти
+          add('7', 'blue', jawLine, false);
+          
+          // Добавляем вторую сторону для объёма (с меньшей интерполяцией, чтобы не перекрывать)
+          const otherP = isRight ? profileLeft : profileRight;
+          const otherF = isRight ? 
+            { hinge: frontJaw.L_hinge, angle: frontJaw.L_angle, chin: frontJaw.L_chin } :
+            { hinge: frontJaw.R_hinge, angle: frontJaw.R_angle, chin: frontJaw.R_chin };
+          
+          const t2 = t * 0.5; // Дальняя сторона видна меньше
+          const hinge2 = lerp3D(otherF.hinge, otherP.P1_hinge, t2);
+          const angle2 = lerp3D(otherF.angle, otherP.P2_angle, t2);
+          const chin2 = lerp3D(otherF.chin, otherP.P3_chin, t2);
+          
+          add('7', 'blue', [hinge2, angle2, chin2], false);
+        }
+      };
     }
 
     // ==========================================
-    // 3. РЕНДЕРИНГ В SVG (ТОЛЬКО ГЛАВНЫЙ ВИД)
+    // 3. РЕНДЕРИНГ В SVG
     // ==========================================
     const NS = 'http://www.w3.org/2000/svg';
     const F = 600; 
@@ -442,6 +482,10 @@
       document.getElementById('layer-main').innerHTML = '';
 
       const head = buildHead(headParams, 0);
+      
+      // Генерируем аниме-челюсть для текущего угла поворота Y (ay)
+      head.getAnimeJaw(ay);
+
       const COLORS = { red: '#f03e6e', blue: '#3b7cff' };
 
       head.lines.forEach(line => {
@@ -565,7 +609,7 @@
       const url = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(source);
       const link = document.createElement("a");
       link.href = url;
-      link.download = "loomis_head.svg";
+      link.download = "anime_head_3d.svg";
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
