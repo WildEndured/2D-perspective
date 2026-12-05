@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Вращение двух точек</title>
+  <title>Вращение в другой плоскости</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -20,12 +20,26 @@
       padding: 20px;
     }
     h1 { margin: 0; font-weight: 400; letter-spacing: 1px; }
+    .views {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
     .card {
       background: rgba(255,255,255,0.04);
       border: 1px solid rgba(255,255,255,0.08);
       border-radius: 16px;
-      padding: 24px;
+      padding: 16px;
       box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+    }
+    .card h3 {
+      margin: 0 0 10px 0;
+      font-weight: 400;
+      font-size: 0.95em;
+      color: #aaa;
+      text-align: center;
+      letter-spacing: 1px;
     }
     svg {
       display: block;
@@ -37,7 +51,7 @@
       align-items: center;
       gap: 16px;
       width: 100%;
-      max-width: 420px;
+      max-width: 600px;
     }
     input[type=range] {
       flex: 1;
@@ -53,29 +67,65 @@
     }
     .point-a { fill: #ff6b6b; }
     .point-b { fill: #6ea8ff; }
-    .line    { stroke: #ffffff; stroke-width: 2; stroke-linecap: round; }
+    .line    { stroke: #ffffff; stroke-width: 2.5; stroke-linecap: round; }
     .label   { fill: #ccc; font-size: 14px; font-family: sans-serif; }
+    .grid    { stroke: rgba(255,255,255,0.06); stroke-width: 1; }
+    .hint    { font-size: 0.85em; color: #888; text-align: center; max-width: 600px; }
   </style>
 </head>
 <body>
-  <h1>Вращение двух точек</h1>
+  <h1>Вращение в другой плоскости (XZ)</h1>
 
-  <div class="card">
-    <svg id="canvas" width="420" height="420" viewBox="-210 -210 420 420">
-      <!-- Круг-орбита (для наглядности) -->
-      <circle cx="0" cy="0" r="150" fill="none" stroke="rgba(255,255,255,0.08)" stroke-dasharray="3 4"/>
+  <div class="views">
+    <!-- Основной вид: перспективная проекция -->
+    <div class="card">
+      <h3>ВИД С ПЕРСПЕКТИВОЙ</h3>
+      <svg id="main" width="360" height="360" viewBox="-180 -180 360 360">
+        <!-- Сетка-пол для ощущения глубины -->
+        <g class="grid">
+          <line x1="-170" y1="0" x2="170" y2="0"/>
+          <line x1="-150" y1="-60" x2="150" y2="-60"/>
+          <line x1="-120" y1="-110" x2="120" y2="-110"/>
+          <line x1="-150" y1="60" x2="150" y2="60"/>
+          <line x1="-120" y1="110" x2="120" y2="110"/>
+        </g>
 
-      <!-- Группа, которую будем вращать -->
-      <g id="rotor">
-        <line class="line" x1="0" y1="0" x2="150" y2="0"/>
-        <circle class="point-b" cx="150" cy="0" r="10"/>
-        <text class="label" x="160" y="5">B</text>
-      </g>
+        <!-- Тень точки B на "полу" -->
+        <ellipse id="shadow" cx="0" cy="0" rx="8" ry="3" fill="rgba(0,0,0,0.4)"/>
 
-      <!-- Центральная точка (неподвижна) -->
-      <circle class="point-a" cx="0" cy="0" r="10"/>
-      <text class="label" x="-20" y="-12">A</text>
-    </svg>
+        <!-- Сама линия и точка -->
+        <line id="rotor-line" class="line" x1="0" y1="0" x2="150" y2="0"/>
+        <circle id="rotor-point" class="point-b" cx="150" cy="0" r="12"/>
+        <text id="rotor-label" class="label" x="165" y="5">B</text>
+
+        <!-- Центральная точка A -->
+        <circle class="point-a" cx="0" cy="0" r="10"/>
+        <text class="label" x="-22" y="-12">A</text>
+      </svg>
+    </div>
+
+    <!-- Вид сверху: проекция на плоскость XZ -->
+    <div class="card">
+      <h3>ВИД СВЕРХУ (проекция XZ)</h3>
+      <svg id="top" width="360" height="360" viewBox="-180 -180 360 360">
+        <!-- Оси -->
+        <line class="grid" x1="-170" y1="0" x2="170" y2="0"/>
+        <line class="grid" x1="0" y1="-170" x2="0" y2="170"/>
+        <text class="label" x="155" y="-8">X</text>
+        <text class="label" x="8" y="-155">Z (глубина)</text>
+
+        <!-- Орбита -->
+        <circle cx="0" cy="0" r="150" fill="none" stroke="rgba(255,255,255,0.1)" stroke-dasharray="3 4"/>
+
+        <!-- Линия и точка в проекции -->
+        <line id="top-line" class="line" x1="0" y1="0" x2="150" y2="0"/>
+        <circle id="top-point" class="point-b" cx="150" cy="0" r="10"/>
+        <text id="top-label" class="label" x="160" y="5">B</text>
+
+        <circle class="point-a" cx="0" cy="0" r="10"/>
+        <text class="label" x="-22" y="-12">A</text>
+      </svg>
+    </div>
   </div>
 
   <div class="controls">
@@ -84,15 +134,65 @@
     <span class="angle" id="angle">0°</span>
   </div>
 
+  <p class="hint">
+    Линия вращается в плоскости XZ (вглубь экрана). На основном виде виден эффект перспективы:
+    когда точка B «уходит» от нас, она становится меньше.
+  </p>
+
   <script>
-    const slider = document.getElementById('slider');
-    const angleLabel = document.getElementById('angle');
-    const rotor = document.getElementById('rotor');
+    const slider    = document.getElementById('slider');
+    const angleLbl  = document.getElementById('angle');
+
+    // Основной вид (перспектива)
+    const mLine   = document.getElementById('rotor-line');
+    const mPoint  = document.getElementById('rotor-point');
+    const mLabel  = document.getElementById('rotor-label');
+    const mShadow = document.getElementById('shadow');
+
+    // Вид сверху
+    const tLine  = document.getElementById('top-line');
+    const tPoint = document.getElementById('top-point');
+    const tLabel = document.getElementById('top-label');
+
+    const R = 150;            // длина линии
+    const F = 400;            // фокусное расстояние (сила перспективы)
 
     function update() {
-      const deg = slider.value;
-      rotor.setAttribute('transform', `rotate(${deg})`);
-      angleLabel.textContent = deg + '°';
+      const deg = +slider.value;
+      const rad = deg * Math.PI / 180;
+
+      // Координаты точки B в 3D (плоскость XZ, вращение вокруг оси Y)
+      const x =  R * Math.cos(rad);
+      const z =  R * Math.sin(rad);   // >0 — от нас, <0 — к нам
+
+      // Перспективная проекция на экран
+      const scale = F / (F + z);
+      const sx = x * scale;           // экранный X
+      const sy = 0;                   // Y не меняется (вращение горизонтальное)
+
+      // Основной вид
+      mLine.setAttribute('x2', sx);
+      mLine.setAttribute('y2', sy);
+      mPoint.setAttribute('cx', sx);
+      mPoint.setAttribute('cy', sy);
+      mPoint.setAttribute('r', 12 * scale);
+      mLabel.setAttribute('x', sx + 15 * scale);
+      mLabel.setAttribute('y', sy + 5);
+
+      // Тень — остаётся на "полу" (y=0), её размер зависит от высоты... 
+      // но у нас линия горизонтальна, поэтому тень просто под точкой
+      mShadow.setAttribute('cx', sx);
+      mShadow.setAttribute('rx', 8 * scale);
+
+      // Вид сверху: просто проекция (x, z)
+      tLine.setAttribute('x2', x);
+      tLine.setAttribute('y2', z);
+      tPoint.setAttribute('cx', x);
+      tPoint.setAttribute('cy', z);
+      tLabel.setAttribute('x', x + 12);
+      tLabel.setAttribute('y', z + 5);
+
+      angleLbl.textContent = deg + '°';
     }
 
     slider.addEventListener('input', update);
