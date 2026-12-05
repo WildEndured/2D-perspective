@@ -416,9 +416,6 @@
       add('8', 'blue', [CfL, mirror(eyeEdge)]);
 
       // ⑥ Центральная вертикаль с 5 анатомическими точками
-      // Точка 1: Макушка (верх сферы)
-      const topHead = surf(stretch(0, -Math.sqrt(Math.max(0, 1 - 1*1)), 1));
-
       // Точка 2: Переносица (чуть выше уровня глаз, на поверхности лба)
       const zBrow = zEye + 0.12;  // на 0.12 выше уровня глаз
       const zBrowU = zBrow / ball.sz(zBrow);
@@ -434,7 +431,7 @@
       const chinMid = [0, -s.chin_front, zChin];
 
       // Собираем линию из 5 точек
-      add('6', 'red', [topHead, browLine, front, noseTip, chinMid]);
+      add('6', 'red', [browLine, front, noseTip, chinMid]);
 
       return { lines };
     }
