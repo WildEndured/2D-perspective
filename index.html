@@ -419,7 +419,7 @@
 
       // ⑥ Центральная вертикаль с 5 анатомическими точками
       // Точка 2: Переносица (чуть выше уровня глаз, на поверхности лба)
-      const zBrow = zEye + 0.1;
+      const zBrow = zEye + 0.05;
       const zBrowU = zBrow / ball.sz(zBrow);
       const browLine = surf(stretch(0, -Math.sqrt(Math.max(0, 1 - zBrowU * zBrowU)), zBrowU));
 
