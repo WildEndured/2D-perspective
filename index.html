@@ -41,7 +41,6 @@
       overflow: hidden;
     }
 
-    /* Левая часть: Вьюпорты */
     .canvas-area {
       flex: 1;
       display: flex;
@@ -92,7 +91,6 @@
     .axis-y { stroke: #51cf66; stroke-width: 1.5; }
     .axis-z { stroke: #6ea8ff; stroke-width: 1.5; }
 
-    /* Правая часть: Панель управления */
     .controls-panel {
       width: 360px;
       background: var(--panel);
@@ -305,20 +303,20 @@
     }
 
     // ==========================================
-    // 2. ЯДРО ГЕНЕРАЦИИ ГОЛОВЫ ЛУМИСА (портировано)
+    // 2. ЯДРО ГЕНЕРАЦИИ ГОЛОВЫ ЛУМИСА
     // ==========================================
     const SHAPE_PARAMS = [
       { key: 'cut',        label: 'Ширина головы',           min: 0.4,  max: 0.95, step: 0.01, def: 0.73, group: 'Голова (сфера)' },
-      { key: 'top',        label: 'Высота макушки',          min: 0.8,  max: 1.4,  step: 0.01, def: 1,    group: 'Голова (сфера)' },
-      { key: 'back',       label: 'Выступ затылка',          min: 0.8,  max: 1.4,  step: 0.01, def: 1,    group: 'Голова (сфера)' },
+      { key: 'top',        label: 'Высота макушки',          min: 0.8,  max: 1.4,  step: 0.01, def: 1.0,  group: 'Голова (сфера)' },
+      { key: 'back',       label: 'Выступ затылка',          min: 0.8,  max: 1.4,  step: 0.01, def: 1.0,  group: 'Голова (сфера)' },
       { key: 'r0',         label: '③ Размер круга',          min: 0.3,  max: 0.95, step: 0.01, def: 0.68, group: 'Голова (сфера)' },
-      { key: 'eye',        label: '② Уровень глаз',          min: -0.9, max: 0.9,  step: 0.01, def: 0,    group: 'Лицо' },
-      { key: 'forehead',   label: '④ Линия волос',           min: 0.3,  max: 1.4,  step: 0.01, def: 1,    group: 'Лицо' },
+      { key: 'eye',        label: '② Уровень глаз',          min: -0.9, max: 0.9,  step: 0.01, def: 0.0,  group: 'Лицо' },
+      { key: 'forehead',   label: '④ Линия волос',           min: 0.3,  max: 1.4,  step: 0.01, def: 1.0,  group: 'Лицо' },
       { key: 'jaw_start',  label: 'Ⓐ Начало челюсти',        min: -60,  max: 60,   step: 1,    def: 0,    group: 'Челюсть', unit: '°' },
       { key: 'jaw_len',    label: '⑦ Длина челюсти',         min: 0,    max: 1.2,  step: 0.01, def: 0.4,  group: 'Челюсть' },
       { key: 'jaw_tilt',   label: '⑦ Наклон челюсти',        min: -40,  max: 70,   step: 1,    def: 10,   group: 'Челюсть', unit: '°' },
       { key: 'jaw_x',      label: 'Ⓑ Ширина скулы',          min: 0.2,  max: 0.95, step: 0.01, def: 0.62, group: 'Челюсть' },
-      { key: 'chin_len',   label: 'Ⓒ Высота подбородка',     min: 0.5,  max: 1.5,  step: 0.01, def: 1,    group: 'Подбородок' },
+      { key: 'chin_len',   label: 'Ⓒ Высота подбородка',     min: 0.5,  max: 1.5,  step: 0.01, def: 1.0,  group: 'Подбородок' },
       { key: 'chin_front', label: 'Ⓒ Выступ подбородка',     min: 0.4,  max: 1.4,  step: 0.01, def: 0.85, group: 'Подбородок' },
       { key: 'chin_w',     label: 'Ⓒ Ширина подбородка',     min: 0.03, max: 0.6,  step: 0.01, def: 0.22, group: 'Подбородок' },
       { key: 'chin_round', label: 'Ⓒ Скругление подбородка', min: 0,    max: 1,    step: 0.01, def: 0.5,  group: 'Подбородок' },
@@ -339,13 +337,11 @@
     }
     headParams = defaultShape();
 
-    // Математические утилиты
     const rad = (d) => (d * Math.PI) / 180;
     const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
     const len = (a) => Math.hypot(a[0], a[1], a[2]);
     const norm = (a) => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
     const mirror = (a) => [-a[0], a[1], a[2]];
-    const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 
     function makeBall({ cut, r0, top = 1, back = 1 }) {
       const width = cut / Math.sqrt(1 - r0 * r0);
@@ -460,11 +456,20 @@
       ], 0.05);
       add('7', 'blue', jaw.pts);
 
-      // 8. Соединения челюсти с глазами
+      // 8. Соединения челюсти с глазами (улучшенный поиск ближайшей точки)
+      let closestToCf = jaw.pts[0];
+      let minDist = Infinity;
+      for (const pt of jaw.pts) {
+        const d = len(sub(pt, Cf));
+        if (d < minDist) { minDist = d; closestToCf = pt; }
+      }
+      const CfR = closestToCf;
+      const CfL = mirror(CfR);
+
       const zEyeU = zEye / ball.sz(zEye);
       const eyeEdge = [xPlane, -Math.sqrt(Math.max(0, r0 * r0 - zEyeU * zEyeU)), zEye];
-      add('8', 'blue', [jaw.corners.find(c => len(sub(c.v, Cf)) < 0.01)?.p || Cf, eyeEdge]);
-      add('8', 'blue', [mirror(jaw.corners.find(c => len(sub(c.v, Cf)) < 0.01)?.p || mirror(Cf)), mirror(eyeEdge)]);
+      add('8', 'blue', [CfR, eyeEdge]);
+      add('8', 'blue', [CfL, mirror(eyeEdge)]);
 
       // 6. Центральная линия
       const front = surf(stretch(0, -Math.sqrt(Math.max(0, 1 - zEyeU * zEyeU)), zEyeU));
@@ -479,10 +484,16 @@
     // ==========================================
     const NS = 'http://www.w3.org/2000/svg';
     const F = 600; // Фокусное расстояние
+    const LOOMIS_SCALE = 160; // МАСШТАБИРОВАНИЕ: переводим координаты ~1.0 в пиксели SVG
 
-    // Маппинг координат Лумиса (X, Y=глубина, Z=верх) в SVG (X, Y=низ, Z=глубина)
     function mapLoomisTo3D(p) {
-      return [p[0], -p[2], p[1]];
+      // Loomis: [x=ширина, y=глубина, z=вертикаль(вверх+)]
+      // SVG 3D: [X=ширина, Y=вертикаль(вниз+), Z=глубина(в экран+)]
+      return [
+        p[0] * LOOMIS_SCALE, 
+        -p[2] * LOOMIS_SCALE, 
+        p[1] * LOOMIS_SCALE
+      ];
     }
 
     function render() {
@@ -502,10 +513,8 @@
         const width = line.id === '1' || line.id === '7' ? 2.5 : 1.5;
         const dash = line.id === '3' ? '4 4' : '';
 
-        // Преобразуем все точки линии
         const pts3d = line.pts.map(p => transformPoint(mapLoomisTo3D(p), ax, ay, az));
 
-        // Рисуем сегменты линии
         for (let i = 0; i < pts3d.length - 1; i++) {
           const p1 = pts3d[i];
           const p2 = pts3d[i+1];
@@ -579,10 +588,7 @@
           headParams[p.key] = parseFloat(e.target.value);
           const v = headParams[p.key];
           document.getElementById(`val-${p.key}`).textContent = p.unit ? `${Math.round(v)}${p.unit}` : v.toFixed(2);
-          
-          // Сбрасываем активный пресет, если меняем вручную
           document.querySelectorAll('.view-presets .btn').forEach(b => b.classList.remove('active'));
-          
           render();
         });
         
@@ -592,7 +598,6 @@
       });
     }
 
-    // Обработчики вращения
     ['ax', 'ay', 'az'].forEach(id => {
       document.getElementById(id).addEventListener('input', (e) => {
         document.getElementById(`val-${id}`).textContent = e.target.value + '°';
@@ -600,22 +605,14 @@
       });
     });
 
-    // Пресеты
     window.setPreset = function(name) {
       const preset = PRESETS[name];
       if (!preset) return;
-      
-      // Обновляем параметры
       headParams = { ...defaultShape(), ...preset };
-      
-      // Обновляем UI
       buildControls();
       document.querySelectorAll('.view-presets .btn').forEach(b => b.classList.remove('active'));
       event.target.classList.add('active');
-      
-      // Устанавливаем ракурс по умолчанию для пресета (опционально)
       if (name === 'standard') { document.getElementById('ay').value = 0; document.getElementById('val-ay').textContent = '0°'; }
-      
       render();
     };
 
@@ -632,7 +629,6 @@
       render();
     });
 
-    // Авто-вращение
     let animId = null;
     document.getElementById('animBtn').addEventListener('click', function() {
       if (animId) {
@@ -657,7 +653,6 @@
       animId = requestAnimationFrame(tick);
     });
 
-    // Экспорт SVG
     document.getElementById('downloadSvgBtn').addEventListener('click', () => {
       const mainSvg = document.getElementById('svg-main').cloneNode(true);
       const serializer = new XMLSerializer();
@@ -672,7 +667,6 @@
       document.body.removeChild(link);
     });
 
-    // Инициализация
     buildControls();
     render();
   </script>
