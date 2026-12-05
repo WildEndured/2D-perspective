@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>3D Генератор геометрии головы</title>
+  <title>3D Генератор головы (Метод Лумиса)</title>
   <style>
     :root {
       --bg-color: #1e1e2f;
@@ -180,11 +180,11 @@
       .controls-panel { width: 100%; border-left: none; border-top: 1px solid var(--border-color); max-height: 50vh; }
     }
   </style>
-    </head>
+</head>
 <body>
 
   <header>
-    <h1>🧠 3D Генератор геометрии головы</h1>
+    <h1>🧠 3D Генератор головы (Лумис)</h1>
     <button class="btn btn-primary" id="downloadSvgBtn" style="flex: 0 0 auto; padding: 0.5rem 1rem;">Скачать SVG</button>
   </header>
 
@@ -303,112 +303,122 @@
     }
 
     // ==========================================
-    // 2. ГЕНЕРАТОР ГЕОМЕТРИИ ГОЛОВЫ (Wireframe)
+    // 2. ГЕНЕРАТОР ГЕОМЕТРИИ ГОЛОВЫ (МЕТОД ЛУМИСА)
     // ==========================================
     const DEFAULT_PARAMS = {
-      cut: 1.00, top: 1.0, back: 1.0,
-      jawStart: 0, jawLength: 0.30, jawTilt: 10, jawWidth: 0.45,
-      chinHeight: 0.95, chinFront: 0.85, chinWidth: 0.03, chinRound: 0.5,
+      cut: 0.73,       // Ширина головы (срез сферы)
+      top: 1.0,        // Высота макушки
+      back: 1.0,       // Выступ затылка
+      jawStart: 0,     // Начало челюсти (смещение по вертикали)
+      jawLength: 0.4,  // Длина челюсти
+      jawTilt: 10,     // Наклон челюсти
+      jawWidth: 0.62,  // Ширина скулы/угла челюсти
+      chinHeight: 1.0, // Высота подбородка
+      chinFront: 0.85, // Выступ подбородка
+      chinWidth: 0.22, // Ширина подбородка
+      chinRound: 0.5   // Скругление (визуально через длину сегментов)
     };
     let headParams = { ...DEFAULT_PARAMS };
 
-    function computeHeadGeometry() {
-      // База: центр в 0,0. Высота 500, верх на -250, низ на +250
-      const headH = 500, topY = -250, cx = 0, bottomY = topY + headH;
-      const p = headParams;
-
-      const baseL0 = topY + 0 * headH;
-      const baseL3 = topY + 0.6 * headH; 
-      const baseRy = (baseL3 - baseL0) / 2;
-      const baseCy = (baseL0 + baseL3) / 2;
-
-      let l0 = baseCy - (baseRy * p.top);
-      const l3 = baseL3; 
-      if (l3 - l0 < 0.5 * headH) l0 = l3 - 0.5 * headH;
-
-      const ry = (l3 - l0) / 2;
-      const cy = (l0 + l3) / 2;
-      const rx = ry * p.cut;
-
-      let l4 = topY + 0.8 * headH + (p.chinHeight - 1.0) * headH;
-      const l4Min = l3 + 0.05 * headH;
-      const l4Max = bottomY - 0.05 * headH;
-      if (l4 < l4Min) l4 = l4Min;
-      if (l4 > l4Max) l4 = l4Max;
-
-      let chinHalf = (p.chinWidth * headH) / 2;
-      if (chinHalf > Math.max(rx * 1.1, headH * 0.05)) chinHalf = Math.max(rx * 1.1, headH * 0.05);
-
-      const chinLeftX = cx - chinHalf, chinRightX = cx + chinHalf;
-      
-      const attachRatio = Math.max(-0.98, Math.min(0.98, p.jawStart / 60));
-      const baseTheta = Math.asin(attachRatio) + (p.jawTilt * Math.PI / 180);
-      const maxJawLen = Math.max(0, (l4 - cy) / headH - 0.05);
-      const jawLen = Math.min(p.jawLength, maxJawLen);
-      const jawDY = jawLen * headH;
-
-      function getJawSide(sign) {
-        const theta = sign === 1 ? baseTheta : Math.PI - baseTheta;
-        const attachX = cx + sign * rx * Math.abs(Math.cos(theta));
-        const attachY = cy + ry * Math.sin(theta);
-        let angleX = attachX + sign * (p.jawWidth - 0.62) * rx * 2;
-        let angleY = attachY + jawDY;
-        return {
-          attach: { x: attachX, y: attachY },
-          angle: { x: angleX, y: angleY },
-          chin: { x: sign === 1 ? chinRightX : chinLeftX, y: l4 },
-        };
-      }
-
-      const right = getJawSide(1), left = getJawSide(-1);
-      return { headH, topY, bottomY, cx, l0, l3, l4, cy, rx, ry, jaw: { attachRight: right.attach, attachLeft: left.attach, angleRight: right.angle, angleLeft: left.angle, chinRight: right.chin, chinLeft: left.chin } };
-    }
-
-    function generateWireframe(h) {
+    function generateLoomisWireframe(p) {
       const shapes = [];
+      const H = 500; // Базовая высота
+      const r0 = 0.65; // Базовый радиус сферы относительно H
+      const baseRadius = H * 0.5 * r0;
       
-      // 1. Череп (эллипс, аппроксимированный 24 сегментами для плавного 3D-вращения)
+      // Плоскость бокового среза (ключевая особенность Лумиса)
+      const cutX = baseRadius * p.cut; 
+
+      // Функция получения точки на поверхности "сферы Лумиса"
+      function getSpherePoint(theta, phi) {
+        // theta: угол вокруг вертикальной оси (0 = лицо, PI = затылок)
+        // phi: угол от макушки к подбородку (-PI/2 = макушка, PI/2 = низ)
+        let x = baseRadius * Math.cos(phi) * Math.sin(theta);
+        let y = baseRadius * Math.sin(phi);
+        let z = baseRadius * Math.cos(phi) * Math.cos(theta);
+
+        // Применяем растяжение (top/back)
+        // В SVG Y вниз, так что "верх" (макушка) это отрицательный Y
+        const sy = y < 0 ? p.top : 1.0;
+        // Z назад (отрицательный Z)
+        const sz = z < 0 ? p.back : 1.0;
+
+        y *= sy;
+        z *= sz;
+
+        // Применяем "срез" Лумиса (плоская боковая сторона)
+        if (x > cutX) x = cutX;
+        if (x < -cutX) x = -cutX;
+
+        return [x, y, z];
+      }
+
+      // 1. Череп: Параллели (горизонтальные кольца)
       const segments = 24;
-      let skullPts = [];
-      for(let i=0; i<=segments; i++) {
-        const t = (i/segments) * Math.PI * 2;
-        skullPts.push([h.cx + h.rx * Math.cos(t), h.cy + h.ry * Math.sin(t), 0]);
-      }
-      for(let i=0; i<segments; i++) {
-        shapes.push({ type: 'line', p1: skullPts[i], p2: skullPts[i+1], color: '#2563eb', width: 2 });
-      }
-
-      // 2. Челюсть (ломаная линия)
-      const jawPts = [h.jaw.attachLeft, h.jaw.angleLeft, h.jaw.chinLeft, h.jaw.chinRight, h.jaw.angleRight, h.jaw.attachRight];
-      for(let i=0; i<jawPts.length-1; i++) {
-        shapes.push({ type: 'line', p1: [jawPts[i].x, jawPts[i].y, 0], p2: [jawPts[i+1].x, jawPts[i+1].y, 0], color: '#dc2626', width: 2.5 });
+      const phis = [-0.7, -0.35, 0, 0.35, 0.7]; // От макушки к низу сферы
+      for (const phi of phis) {
+        const pts = [];
+        for (let i = 0; i <= segments; i++) {
+          const theta = (i / segments) * Math.PI * 2;
+          pts.push(getSpherePoint(theta, phi));
+        }
+        for (let i = 0; i < segments; i++) {
+          shapes.push({ type: 'line', p1: pts[i], p2: pts[i+1], color: '#2563eb', width: 1.5 });
+        }
       }
 
-      // 3. Направляющие линии (L0-L5)
-      const gx1 = h.cx - h.headH * 0.6;
-      const gx2 = h.cx + h.headH * 0.6;
-      const linesY = [
-        h.l0, 
-        h.l0 + (h.l3-h.l0)/3, 
-        h.l0 + 2*(h.l3-h.l0)/3, 
-        h.l3, 
-        h.l4, 
-        h.topY + h.headH
+      // 2. Череп: Меридианы (вертикальные линии)
+      const thetas = [0, Math.PI/2, Math.PI, 1.5*Math.PI, Math.PI/4, -Math.PI/4]; 
+      for (const theta of thetas) {
+        const pts = [];
+        for (let i = 0; i <= segments; i++) {
+          const phi = -Math.PI/2 + (i / segments) * Math.PI;
+          pts.push(getSpherePoint(theta, phi));
+        }
+        for (let i = 0; i < segments; i++) {
+          shapes.push({ type: 'line', p1: pts[i], p2: pts[i+1], color: '#2563eb', width: 1.2, dash: i % 2 === 0 ? 'none' : '4 4' });
+        }
+      }
+
+      // 3. Челюсть (прикрепляется к боковой плоскости cutX)
+      const jawAttachY = baseRadius * 0.1 + (p.jawStart * 0.5); 
+      const jawAttachZ = -baseRadius * 0.35; // Чуть сзади, на боковой плоскости
+
+      const jawLen = p.jawLength * H * 0.5;
+      const jawTiltRad = (p.jawTilt * Math.PI) / 180;
+
+      // Правая сторона (x > 0)
+      const attachR = [cutX, jawAttachY, jawAttachZ];
+      const angleR = [
+        cutX + (p.jawWidth * baseRadius * 0.4),
+        jawAttachY + jawLen * Math.sin(jawTiltRad),
+        jawAttachZ + jawLen * Math.cos(jawTiltRad) * 0.5 // Небольшой выход вперед
       ];
-      linesY.forEach(y => {
-        shapes.push({ type: 'line', p1: [gx1, y, 0], p2: [gx2, y, 0], color: '#9aa0a6', width: 1, dash: '4 4' });
-      });
-
-      // 4. Центральная вертикаль
-      shapes.push({ type: 'line', p1: [h.cx, h.topY, 0], p2: [h.cx, h.topY + h.headH, 0], color: '#c0c4c9', width: 1, dash: '4 4' });
-
-      // 5. Контрольные точки (кружки)
-      const points = [
-        { p: h.jaw.attachLeft, color: '#2563eb' }, { p: h.jaw.attachRight, color: '#2563eb' },
-        { p: h.jaw.angleLeft, color: '#dc2626' }, { p: h.jaw.angleRight, color: '#dc2626' }
+      const chinR = [
+        p.chinWidth * baseRadius * 0.8,
+        baseRadius * 1.1 * p.chinHeight, // Вытягиваем вниз
+        -baseRadius * 0.1 * p.chinFront  // Выступ подбородка (ближе к зрителю = меньше отрицательное Z)
       ];
-      points.forEach(pt => {
-        shapes.push({ type: 'point', p: [pt.p.x, pt.p.y, 0], color: pt.color, r: 5 });
+
+      // Левая сторона (зеркальная, x < 0)
+      const attachL = [-cutX, jawAttachY, jawAttachZ];
+      const angleL = [-angleR[0], angleR[1], angleR[2]];
+      const chinL = [-chinR[0], chinR[1], chinR[2]];
+
+      const jawPts = [attachL, angleL, chinL, chinR, angleR, attachR];
+      for (let i = 0; i < jawPts.length - 1; i++) {
+        shapes.push({ type: 'line', p1: jawPts[i], p2: jawPts[i+1], color: '#dc2626', width: 2.5 });
+      }
+
+      // 4. Направляющие линии (центральная ось и уровень глаз)
+      shapes.push({ type: 'line', p1: [0, -baseRadius * p.top * 1.2, 0], p2: [0, baseRadius * 1.3, 0], color: '#9aa0a6', width: 1, dash: '4 4' });
+      
+      // Уровень глаз (примерно на phi = 0)
+      shapes.push({ type: 'line', p1: [-cutX, 0, -baseRadius*0.6], p2: [cutX, 0, -baseRadius*0.6], color: '#f03e6e', width: 1, dash: '4 4' });
+
+      // 5. Контрольные точки (углы челюсти)
+      [attachL, attachR, angleL, angleR, chinL, chinR].forEach(pt => {
+        shapes.push({ type: 'point', p: pt, color: '#dc2626', r: 4 });
       });
 
       return shapes;
@@ -418,20 +428,18 @@
     // 3. РЕНДЕРИНГ В SVG
     // ==========================================
     const NS = 'http://www.w3.org/2000/svg';
-    const F = 600; // Фокусное расстояние для перспективы
+    const F = 800; // Фокусное расстояние (увеличено для более естественной перспективы)
 
     function render() {
       const ax = (parseFloat(document.getElementById('ax').value) * Math.PI) / 180;
       const ay = (parseFloat(document.getElementById('ay').value) * Math.PI) / 180;
       const az = (parseFloat(document.getElementById('az').value) * Math.PI) / 180;
 
-      // Очистка слоёв
       ['layer-main', 'layer-xy', 'layer-xz', 'layer-yz'].forEach(id => {
         document.getElementById(id).innerHTML = '';
       });
 
-      const h = computeHeadGeometry();
-      const shapes = generateWireframe(h);
+      const shapes = generateLoomisWireframe(headParams);
 
       shapes.forEach(shape => {
         if (shape.type === 'line') {
@@ -450,12 +458,8 @@
         } 
         else if (shape.type === 'point') {
           const p_3d = transformPoint(shape.p, ax, ay, az);
-          
-          // Перспектива
           const s = F / (F + p_3d[2]);
           drawCircle('layer-main', p_3d[0]*s, p_3d[1]*s, shape.r * s, shape.color);
-          
-          // Ортогональные
           drawCircle('layer-xy', p_3d[0], p_3d[1], shape.r, shape.color);
           drawCircle('layer-xz', p_3d[0], p_3d[2], shape.r, shape.color);
           drawCircle('layer-yz', p_3d[1], p_3d[2], shape.r, shape.color);
@@ -488,14 +492,16 @@
     // ==========================================
     function buildControls() {
       const container = document.getElementById('head-controls');
+      container.innerHTML = ''; // Очистка перед пересозданием
+      
       const groups = {
-        'Череп': ['cut', 'top', 'back'],
+        'Череп (Сфера)': ['cut', 'top', 'back'],
         'Челюсть': ['jawStart', 'jawLength', 'jawTilt', 'jawWidth'],
         'Подбородок': ['chinHeight', 'chinFront', 'chinWidth', 'chinRound'],
       };
       const labels = {
-        cut: 'Ширина головы', top: 'Высота макушки', back: 'Выступ затылка',
-        jawStart: 'Начало челюсти', jawLength: 'Длина челюсти', jawTilt: 'Наклон челюсти', jawWidth: 'Ширина скулы',
+        cut: 'Ширина (срез)', top: 'Высота макушки', back: 'Выступ затылка',
+        jawStart: 'Начало челюсти', jawLength: 'Длина челюсти', jawTilt: 'Наклон челюсти', jawWidth: 'Ширина угла',
         chinHeight: 'Высота подбородка', chinFront: 'Выступ подбородка', chinWidth: 'Ширина подбородка', chinRound: 'Скругление'
       };
 
@@ -515,13 +521,13 @@
           const input = document.createElement('input');
           input.type = 'range';
           
-          // Настройка диапазонов
-          if (key === 'cut') { input.min = 0.4; input.max = 1.5; input.step = 0.01; }
+          // Диапазоны адаптированы под новую 3D-математику
+          if (key === 'cut') { input.min = 0.4; input.max = 0.95; input.step = 0.01; }
           else if (key === 'top' || key === 'back') { input.min = 0.8; input.max = 1.4; input.step = 0.01; }
           else if (key === 'jawStart') { input.min = -60; input.max = 60; input.step = 1; }
           else if (key === 'jawLength') { input.min = 0; input.max = 1.2; input.step = 0.01; }
           else if (key === 'jawTilt') { input.min = -40; input.max = 70; input.step = 1; }
-          else if (key === 'jawWidth' || key === 'chinWidth') { input.min = 0.03; input.max = 0.6; input.step = 0.01; }
+          else if (key === 'jawWidth' || key === 'chinWidth') { input.min = 0.03; input.max = 0.8; input.step = 0.01; }
           else if (key === 'chinHeight' || key === 'chinFront') { input.min = 0.5; input.max = 1.5; input.step = 0.01; }
           else if (key === 'chinRound') { input.min = 0; input.max = 1; input.step = 0.01; }
 
@@ -547,17 +553,12 @@
       });
     });
 
-    // Пресеты ракурса (меняют только Y-вращение)
     window.setPreset = function(deg) {
-      // Преобразуем градусы в диапазон 0-360 для слайдера
       let val = deg < 0 ? 360 + deg : deg;
       document.getElementById('ay').value = val;
       document.getElementById('val-ay').textContent = val + '°';
-      
-      // Обновляем активную кнопку
       document.querySelectorAll('.view-presets .btn').forEach(btn => btn.classList.remove('active'));
       event.target.classList.add('active');
-      
       render();
     };
 
@@ -566,17 +567,16 @@
       document.getElementById('ay').value = 0; document.getElementById('val-ay').textContent = '0°';
       document.getElementById('az').value = 0; document.getElementById('val-az').textContent = '0°';
       document.querySelectorAll('.view-presets .btn').forEach(b => b.classList.remove('active'));
-      document.querySelectorAll('.view-presets .btn')[2].classList.add('active'); // Анфас
+      document.querySelectorAll('.view-presets .btn')[2].classList.add('active');
       render();
     });
 
     document.getElementById('resetHeadBtn').addEventListener('click', () => {
       headParams = { ...DEFAULT_PARAMS };
-      buildControls(); // Пересоздаём контролы с новыми значениями
+      buildControls();
       render();
     });
 
-    // Авто-вращение
     let animId = null;
     document.getElementById('animBtn').addEventListener('click', function() {
       if (animId) {
@@ -601,9 +601,7 @@
       animId = requestAnimationFrame(tick);
     });
 
-    // Экспорт SVG
     document.getElementById('downloadSvgBtn').addEventListener('click', () => {
-      // Собираем все SVG в один для экспорта
       const mainSvg = document.getElementById('svg-main').cloneNode(true);
       const serializer = new XMLSerializer();
       let source = serializer.serializeToString(mainSvg);
@@ -611,7 +609,7 @@
       const url = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(source);
       const link = document.createElement("a");
       link.href = url;
-      link.download = "head_3d_geometry.svg";
+      link.download = "loomis_head_3d.svg";
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
