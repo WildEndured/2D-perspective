@@ -3,228 +3,285 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Вращение в плоскостях XYZ</title>
+  <title>3D Генератор геометрии головы</title>
   <style>
+    :root {
+      --bg-color: #1e1e2f;
+      --panel-bg: #2a2a40;
+      --text-color: #e2e8f0;
+      --accent-color: #6ea8ff;
+      --accent-hover: #5a92e0;
+      --border-color: rgba(255,255,255,0.1);
+    }
     * { box-sizing: border-box; }
     body {
       margin: 0;
       min-height: 100vh;
+      font-family: -apple-system, Segoe UI, Roboto, sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      background: var(--panel-bg);
+      border-bottom: 1px solid var(--border-color);
+      padding: 0.75rem 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    header h1 { margin: 0; font-size: 1.1rem; font-weight: 600; letter-spacing: 0.5px; }
+    
+    .main-layout {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    /* Левая часть: Вьюпорты */
+    .canvas-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 1rem;
+      gap: 1rem;
+      overflow-y: auto;
+      background: radial-gradient(circle at center, #252538, #1a1a2e);
+    }
+    .main-view {
+      background: rgba(0,0,0,0.2);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 1rem;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    .projections {
+      display: flex;
+      gap: 1rem;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .proj-card {
+      background: rgba(0,0,0,0.2);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 0.75rem;
       display: flex;
       flex-direction: column;
       align-items: center;
-      font-family: -apple-system, Segoe UI, Roboto, sans-serif;
-      background: linear-gradient(135deg, #1e1e2f, #2a2a40);
-      color: #eee;
-      gap: 20px;
-      padding: 20px;
     }
-    h1 { margin: 0; font-weight: 400; letter-spacing: 1px; }
-    .card {
-      background: rgba(255,255,255,0.04);
-      border: 1px solid rgba(255,255,255,0.08);
-      border-radius: 16px;
-      padding: 16px;
-      box-shadow: 0 8px 30px rgba(0,0,0,0.3);
-    }
-    .card h3 {
-      margin: 0 0 8px 0;
-      font-weight: 400;
-      font-size: 0.85em;
-      color: #aaa;
-      text-align: center;
+    .proj-card h3 {
+      margin: 0 0 0.5rem 0;
+      font-size: 0.75rem;
+      color: #94a3b8;
+      text-transform: uppercase;
       letter-spacing: 1px;
     }
     svg {
       display: block;
-      background: radial-gradient(circle at center, #2d2d48, #1a1a2e);
-      border-radius: 12px;
+      max-width: 100%;
+      height: auto;
     }
-    .main-view { margin-bottom: 8px; }
-    .projections {
-      display: flex;
-      gap: 12px;
-      flex-wrap: wrap;
-      justify-content: center;
-    }
-    .controls {
+    .grid-line { stroke: rgba(255,255,255,0.05); stroke-width: 1; }
+    .axis-x { stroke: #ff6b6b; stroke-width: 1.5; }
+    .axis-y { stroke: #51cf66; stroke-width: 1.5; }
+    .axis-z { stroke: #6ea8ff; stroke-width: 1.5; }
+
+    /* Правая часть: Панель управления */
+    .controls-panel {
+      width: 340px;
+      background: var(--panel-bg);
+      border-left: 1px solid var(--border-color);
+      padding: 1rem;
+      overflow-y: auto;
       display: flex;
       flex-direction: column;
-      gap: 12px;
-      width: 100%;
-      max-width: 500px;
+      gap: 1rem;
+      flex-shrink: 0;
     }
-    .row {
+    .panel-section {
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 1rem;
+    }
+    .panel-section:last-child { border-bottom: none; }
+    .panel-title {
+      font-size: 0.85rem;
+      font-weight: 700;
+      margin: 0 0 0.75rem 0;
+      color: #fff;
       display: flex;
+      justify-content: space-between;
       align-items: center;
-      gap: 12px;
     }
-    .axis-label {
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      margin-bottom: 0.6rem;
+    }
+    .control-group label {
+      font-size: 0.75rem;
+      color: #94a3b8;
+      display: flex;
+      justify-content: space-between;
+    }
+    .value-display {
+      color: var(--accent-color);
+      font-family: monospace;
       font-weight: 600;
-      min-width: 90px;
-      font-size: 0.95em;
     }
-    .axis-x { color: #ff6b6b; }
-    .axis-y { color: #51cf66; }
-    .axis-z { color: #6ea8ff; }
-    input[type=range] {
-      flex: 1;
-      accent-color: #6ea8ff;
-      height: 6px;
-    }
-    .angle {
-      font-variant-numeric: tabular-nums;
-      font-size: 1em;
-      min-width: 50px;
-      text-align: right;
-      color: #6ea8ff;
-    }
-    .point-a { fill: #ffd43b; }
-    .point-b { fill: #6ea8ff; }
-    .line    { stroke: #ffffff; stroke-width: 2.5; stroke-linecap: round; }
-    .label   { fill: #ccc; font-size: 13px; font-family: sans-serif; }
-    .grid    { stroke: rgba(255,255,255,0.08); stroke-width: 1; }
-    .axis-line { stroke-width: 1.5; stroke-dasharray: 2 3; }
-    .hint { font-size: 0.85em; color: #888; text-align: center; max-width: 600px; margin: 0; }
-    button {
-      background: rgba(255,255,255,0.08);
-      color: #eee;
-      border: 1px solid rgba(255,255,255,0.15);
-      padding: 8px 16px;
-      border-radius: 8px;
+    input[type="range"] {
+      width: 100%;
       cursor: pointer;
-      font-size: 0.9em;
-      transition: background 0.2s;
+      accent-color: var(--accent-color);
+      height: 4px;
     }
-    button:hover { background: rgba(255,255,255,0.15); }
+    .btn-row {
+      display: flex;
+      gap: 0.5rem;
+      margin-top: 0.5rem;
+    }
+    .btn {
+      flex: 1;
+      padding: 0.5rem;
+      background-color: rgba(255,255,255,0.08);
+      color: var(--text-color);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn:hover { background-color: rgba(255,255,255,0.15); }
+    .btn.active { background-color: var(--accent-color); color: #fff; border-color: var(--accent-color); }
+    .btn-primary { background-color: var(--accent-color); color: #fff; border: none; }
+    .btn-primary:hover { background-color: var(--accent-hover); }
+
+    .view-presets {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 4px;
+      margin-bottom: 0.75rem;
+    }
+    .view-presets .btn {
+      font-size: 0.7rem;
+      padding: 0.4rem 0.2rem;
+      text-align: center;
+      line-height: 1.2;
+    }
+
+    @media (max-width: 900px) {
+      .main-layout { flex-direction: column; }
+      .controls-panel { width: 100%; border-left: none; border-top: 1px solid var(--border-color); max-height: 50vh; }
+    }
   </style>
-</head>
+    </head>
 <body>
-  <h1>Вращение во всех плоскостях XYZ</h1>
 
-  <!-- Главный вид с перспективой -->
-  <div class="card main-view">
-    <h3>ПЕРСПЕКТИВНЫЙ ВИД</h3>
-    <svg id="main" width="420" height="420" viewBox="-210 -210 420 420">
-      <!-- Оси -->
-      <line class="axis-line" stroke="#ff6b6b" x1="-180" y1="0" x2="180" y2="0"/>
-      <line class="axis-line" stroke="#51cf66" x1="0" y1="-180" x2="0" y2="180"/>
-      <text class="label" fill="#ff6b6b" x="170" y="-8">X</text>
-      <text class="label" fill="#51cf66" x="8" y="-170">Y</text>
+  <header>
+    <h1>🧠 3D Генератор геометрии головы</h1>
+    <button class="btn btn-primary" id="downloadSvgBtn" style="flex: 0 0 auto; padding: 0.5rem 1rem;">Скачать SVG</button>
+  </header>
 
-      <!-- Тень на "полу" -->
-      <ellipse id="shadow" cx="0" cy="0" rx="10" ry="4" fill="rgba(0,0,0,0.35)"/>
+  <div class="main-layout">
+    <!-- Область визуализации -->
+    <div class="canvas-area">
+      <!-- Главный вид с перспективой -->
+      <div class="main-view">
+        <svg id="svg-main" width="400" height="400" viewBox="-250 -250 500 500">
+          <line class="axis-x" x1="-240" y1="0" x2="240" y2="0"/>
+          <line class="axis-y" x1="0" y1="-240" x2="0" y2="240"/>
+          <text x="230" y="-10" fill="#ff6b6b" font-size="14" font-family="sans-serif">X</text>
+          <text x="10" y="-230" fill="#51cf66" font-size="14" font-family="sans-serif">Y</text>
+          <g id="layer-main"></g>
+        </svg>
+      </div>
 
-      <!-- Линия и точка B -->
-      <line id="m-line" class="line" x1="0" y1="0" x2="150" y2="0"/>
-      <circle id="m-point" class="point-b" cx="150" cy="0" r="12"/>
-      <text id="m-label" class="label" x="165" y="5">B</text>
+      <!-- Ортогональные проекции -->
+      <div class="projections">
+        <div class="proj-card">
+          <h3>Вид спереди (XY)</h3>
+          <svg id="svg-xy" width="160" height="160" viewBox="-250 -250 500 500">
+            <line class="grid-line" x1="-240" y1="0" x2="240" y2="0"/>
+            <line class="grid-line" x1="0" y1="-240" x2="0" y2="240"/>
+            <g id="layer-xy"></g>
+          </svg>
+        </div>
+        <div class="proj-card">
+          <h3>Вид сверху (XZ)</h3>
+          <svg id="svg-xz" width="160" height="160" viewBox="-250 -250 500 500">
+            <line class="grid-line" x1="-240" y1="0" x2="240" y2="0"/>
+            <line class="grid-line" x1="0" y1="-240" x2="0" y2="240"/>
+            <text x="230" y="-10" fill="#ff6b6b" font-size="14" font-family="sans-serif">X</text>
+            <text x="10" y="-230" fill="#6ea8ff" font-size="14" font-family="sans-serif">Z</text>
+            <g id="layer-xz"></g>
+          </svg>
+        </div>
+        <div class="proj-card">
+          <h3>Вид сбоку (YZ)</h3>
+          <svg id="svg-yz" width="160" height="160" viewBox="-250 -250 500 500">
+            <line class="grid-line" x1="-240" y1="0" x2="240" y2="0"/>
+            <line class="grid-line" x1="0" y1="-240" x2="0" y2="240"/>
+            <text x="10" y="-230" fill="#51cf66" font-size="14" font-family="sans-serif">Y</text>
+            <text x="230" y="-10" fill="#6ea8ff" font-size="14" font-family="sans-serif">Z</text>
+            <g id="layer-yz"></g>
+          </svg>
+        </div>
+      </div>
+    </div>
 
-      <!-- Центр A -->
-      <circle class="point-a" cx="0" cy="0" r="10"/>
-      <text class="label" fill="#ffd43b" x="-22" y="-12">A</text>
-    </svg>
+    <!-- Панель управления -->
+    <div class="controls-panel">
+      
+      <div class="panel-section">
+        <div class="panel-title">🔄 Ракурс (Пресеты)</div>
+        <div class="view-presets">
+          <button class="btn" onclick="setPreset(90)">Левый<br>профиль</button>
+          <button class="btn" onclick="setPreset(45)">3/4<br>левый</button>
+          <button class="btn active" onclick="setPreset(0)">Анфас</button>
+          <button class="btn" onclick="setPreset(-45)">3/4<br>правый</button>
+          <button class="btn" onclick="setPreset(-90)">Правый<br>профиль</button>
+        </div>
+      </div>
+
+      <div class="panel-section">
+        <div class="panel-title">🌍 3D Вращение (Углы Эйлера)</div>
+        <div class="control-group">
+          <label>α (вокруг X, крен): <span class="value-display" id="val-ax">0°</span></label>
+          <input type="range" id="ax" min="0" max="360" value="0">
+        </div>
+        <div class="control-group">
+          <label>β (вокруг Y, рыскание): <span class="value-display" id="val-ay">0°</span></label>
+          <input type="range" id="ay" min="0" max="360" value="0">
+        </div>
+        <div class="control-group">
+          <label>γ (вокруг Z, тангаж): <span class="value-display" id="val-az">0°</span></label>
+          <input type="range" id="az" min="0" max="360" value="0">
+        </div>
+        <div class="btn-row">
+          <button class="btn" id="resetRotBtn">Сброс вращения</button>
+          <button class="btn" id="animBtn">▶ Авто-вращение</button>
+        </div>
+      </div>
+
+      <div class="panel-section">
+        <div class="panel-title">⚙️ Параметры головы</div>
+        <div id="head-controls"></div>
+        <button class="btn" id="resetHeadBtn" style="width: 100%; margin-top: 0.5rem;">Сбросить форму</button>
+      </div>
+
+    </div>
   </div>
-
-  <!-- Три проекции -->
-  <div class="projections">
-    <div class="card">
-      <h3>ПРОЕКЦИЯ XY (вид спереди)</h3>
-      <svg id="p-xy" width="200" height="200" viewBox="-100 -100 200 200">
-        <line class="grid" x1="-95" y1="0" x2="95" y2="0"/>
-        <line class="grid" x1="0" y1="-95" x2="0" y2="95"/>
-        <text class="label" fill="#ff6b6b" x="85" y="-6">X</text>
-        <text class="label" fill="#51cf66" x="6" y="-85">Y</text>
-        <circle cx="0" cy="0" r="75" fill="none" stroke="rgba(255,255,255,0.08)" stroke-dasharray="2 3"/>
-        <line id="xy-line" class="line" x1="0" y1="0" x2="75" y2="0"/>
-        <circle id="xy-point" class="point-b" cx="75" cy="0" r="6"/>
-        <circle class="point-a" cx="0" cy="0" r="5"/>
-      </svg>
-    </div>
-
-    <div class="card">
-      <h3>ПРОЕКЦИЯ XZ (вид сверху)</h3>
-      <svg id="p-xz" width="200" height="200" viewBox="-100 -100 200 200">
-        <line class="grid" x1="-95" y1="0" x2="95" y2="0"/>
-        <line class="grid" x1="0" y1="-95" x2="0" y2="95"/>
-        <text class="label" fill="#ff6b6b" x="85" y="-6">X</text>
-        <text class="label" fill="#6ea8ff" x="6" y="-85">Z</text>
-        <circle cx="0" cy="0" r="75" fill="none" stroke="rgba(255,255,255,0.08)" stroke-dasharray="2 3"/>
-        <line id="xz-line" class="line" x1="0" y1="0" x2="75" y2="0"/>
-        <circle id="xz-point" class="point-b" cx="75" cy="0" r="6"/>
-        <circle class="point-a" cx="0" cy="0" r="5"/>
-      </svg>
-    </div>
-
-    <div class="card">
-      <h3>ПРОЕКЦИЯ YZ (вид сбоку)</h3>
-      <svg id="p-yz" width="200" height="200" viewBox="-100 -100 200 200">
-        <line class="grid" x1="-95" y1="0" x2="95" y2="0"/>
-        <line class="grid" x1="0" y1="-95" x2="0" y2="95"/>
-        <text class="label" fill="#51cf66" x="6" y="-85">Y</text>
-        <text class="label" fill="#6ea8ff" x="85" y="-6">Z</text>
-        <circle cx="0" cy="0" r="75" fill="none" stroke="rgba(255,255,255,0.08)" stroke-dasharray="2 3"/>
-        <line id="yz-line" class="line" x1="0" y1="0" x2="75" y2="0"/>
-        <circle id="yz-point" class="point-b" cx="75" cy="0" r="6"/>
-        <circle class="point-a" cx="0" cy="0" r="5"/>
-      </svg>
-    </div>
-  </div>
-
-  <!-- Ползунки -->
-  <div class="controls">
-    <div class="row">
-      <span class="axis-label axis-x">α (вокруг X)</span>
-      <input type="range" id="ax" min="0" max="360" value="0">
-      <span class="angle" id="ax-val">0°</span>
-    </div>
-    <div class="row">
-      <span class="axis-label axis-y">β (вокруг Y)</span>
-      <input type="range" id="ay" min="0" max="360" value="0">
-      <span class="angle" id="ay-val">0°</span>
-    </div>
-    <div class="row">
-      <span class="axis-label axis-z">γ (вокруг Z)</span>
-      <input type="range" id="az" min="0" max="360" value="0">
-      <span class="angle" id="az-val">0°</span>
-    </div>
-    <div style="display:flex; gap:10px; justify-content:center;">
-      <button id="reset">Сброс</button>
-      <button id="animate">▶ Авто-вращение</button>
-    </div>
-  </div>
-
-  <p class="hint">
-    Три ползунка задают поворот вокруг осей X (красная), Y (зелёная), Z (синяя).
-    Вектор AB изначально направлен вдоль оси X. Порядок поворотов: сначала вокруг X, потом Y, потом Z.
-  </p>
 
   <script>
-    const ax = document.getElementById('ax');
-    const ay = document.getElementById('ay');
-    const az = document.getElementById('az');
-    const axVal = document.getElementById('ax-val');
-    const ayVal = document.getElementById('ay-val');
-    const azVal = document.getElementById('az-val');
-
-    // Основной вид
-    const mLine  = document.getElementById('m-line');
-    const mPoint = document.getElementById('m-point');
-    const mLabel = document.getElementById('m-label');
-    const shadow = document.getElementById('shadow');
-
-    // Проекции
-    const xyLine  = document.getElementById('xy-line');
-    const xyPoint = document.getElementById('xy-point');
-    const xzLine  = document.getElementById('xz-line');
-    const xzPoint = document.getElementById('xz-point');
-    const yzLine  = document.getElementById('yz-line');
-    const yzPoint = document.getElementById('yz-point');
-
-    const R = 150;   // длина вектора в главном виде
-    const r = 75;    // длина в проекциях
-    const F = 450;   // фокусное расстояние
-
-    // Матрицы поворота
+    // ==========================================
+    // 1. МАТЕМАТИКА 3D ВРАЩЕНИЯ И ПРОЕКЦИИ
+    // ==========================================
     function rotX(p, a) {
       const c = Math.cos(a), s = Math.sin(a);
       return [p[0], p[1]*c - p[2]*s, p[1]*s + p[2]*c];
@@ -238,98 +295,331 @@
       return [p[0]*c - p[1]*s, p[0]*s + p[1]*c, p[2]];
     }
 
-    function update() {
-      const aDeg = +ax.value, bDeg = +ay.value, gDeg = +az.value;
-      const a = aDeg * Math.PI / 180;
-      const b = bDeg * Math.PI / 180;
-      const g = gDeg * Math.PI / 180;
-
-      // Исходный вектор вдоль X
-      let p = [R, 0, 0];
-      p = rotX(p, a);
-      p = rotY(p, b);
-      p = rotZ(p, g);
-
-      const [x, y, z] = p;
-
-      // Перспективная проекция на главный вид (XY экран, Z — глубина)
-      const scale = F / (F + z);
-      const sx = x * scale;
-      const sy = y * scale;
-
-      mLine.setAttribute('x2', sx);
-      mLine.setAttribute('y2', sy);
-      mPoint.setAttribute('cx', sx);
-      mPoint.setAttribute('cy', sy);
-      mPoint.setAttribute('r', 12 * scale);
-      mLabel.setAttribute('x', sx + 15 * scale);
-      mLabel.setAttribute('y', sy + 5);
-
-      // Тень — проекция на "пол" (плоскость y=0 главного вида)
-      shadow.setAttribute('cx', sx);
-      shadow.setAttribute('cy', 0);
-      shadow.setAttribute('rx', 10 * scale);
-      shadow.setAttribute('ry', 4 * scale);
-
-      // Нормализованные координаты для проекций (масштаб r)
-      const k = r / R;
-      const px = x * k, py = y * k, pz = z * k;
-
-      // Проекция XY: (x, y)
-      xyLine.setAttribute('x2', px);
-      xyLine.setAttribute('y2', py);
-      xyPoint.setAttribute('cx', px);
-      xyPoint.setAttribute('cy', py);
-
-      // Проекция XZ: (x, z)
-      xzLine.setAttribute('x2', px);
-      xzLine.setAttribute('y2', pz);
-      xzPoint.setAttribute('cx', px);
-      xzPoint.setAttribute('cy', pz);
-
-      // Проекция YZ: (y, z)
-      yzLine.setAttribute('x2', py);
-      yzLine.setAttribute('y2', pz);
-      yzPoint.setAttribute('cx', py);
-      yzPoint.setAttribute('cy', pz);
-
-      axVal.textContent = aDeg + '°';
-      ayVal.textContent = bDeg + '°';
-      azVal.textContent = gDeg + '°';
+    function transformPoint(p, ax, ay, az) {
+      let r = rotX(p, ax);
+      r = rotY(r, ay);
+      r = rotZ(r, az);
+      return r;
     }
 
-    [ax, ay, az].forEach(s => s.addEventListener('input', update));
+    // ==========================================
+    // 2. ГЕНЕРАТОР ГЕОМЕТРИИ ГОЛОВЫ (Wireframe)
+    // ==========================================
+    const DEFAULT_PARAMS = {
+      cut: 1.00, top: 1.0, back: 1.0,
+      jawStart: 0, jawLength: 0.30, jawTilt: 10, jawWidth: 0.45,
+      chinHeight: 0.95, chinFront: 0.85, chinWidth: 0.03, chinRound: 0.5,
+    };
+    let headParams = { ...DEFAULT_PARAMS };
 
-    // Сброс
-    document.getElementById('reset').addEventListener('click', () => {
-      ax.value = ay.value = az.value = 0;
-      update();
+    function computeHeadGeometry() {
+      // База: центр в 0,0. Высота 500, верх на -250, низ на +250
+      const headH = 500, topY = -250, cx = 0, bottomY = topY + headH;
+      const p = headParams;
+
+      const baseL0 = topY + 0 * headH;
+      const baseL3 = topY + 0.6 * headH; 
+      const baseRy = (baseL3 - baseL0) / 2;
+      const baseCy = (baseL0 + baseL3) / 2;
+
+      let l0 = baseCy - (baseRy * p.top);
+      const l3 = baseL3; 
+      if (l3 - l0 < 0.5 * headH) l0 = l3 - 0.5 * headH;
+
+      const ry = (l3 - l0) / 2;
+      const cy = (l0 + l3) / 2;
+      const rx = ry * p.cut;
+
+      let l4 = topY + 0.8 * headH + (p.chinHeight - 1.0) * headH;
+      const l4Min = l3 + 0.05 * headH;
+      const l4Max = bottomY - 0.05 * headH;
+      if (l4 < l4Min) l4 = l4Min;
+      if (l4 > l4Max) l4 = l4Max;
+
+      let chinHalf = (p.chinWidth * headH) / 2;
+      if (chinHalf > Math.max(rx * 1.1, headH * 0.05)) chinHalf = Math.max(rx * 1.1, headH * 0.05);
+
+      const chinLeftX = cx - chinHalf, chinRightX = cx + chinHalf;
+      
+      const attachRatio = Math.max(-0.98, Math.min(0.98, p.jawStart / 60));
+      const baseTheta = Math.asin(attachRatio) + (p.jawTilt * Math.PI / 180);
+      const maxJawLen = Math.max(0, (l4 - cy) / headH - 0.05);
+      const jawLen = Math.min(p.jawLength, maxJawLen);
+      const jawDY = jawLen * headH;
+
+      function getJawSide(sign) {
+        const theta = sign === 1 ? baseTheta : Math.PI - baseTheta;
+        const attachX = cx + sign * rx * Math.abs(Math.cos(theta));
+        const attachY = cy + ry * Math.sin(theta);
+        let angleX = attachX + sign * (p.jawWidth - 0.62) * rx * 2;
+        let angleY = attachY + jawDY;
+        return {
+          attach: { x: attachX, y: attachY },
+          angle: { x: angleX, y: angleY },
+          chin: { x: sign === 1 ? chinRightX : chinLeftX, y: l4 },
+        };
+      }
+
+      const right = getJawSide(1), left = getJawSide(-1);
+      return { headH, topY, bottomY, cx, l0, l3, l4, cy, rx, ry, jaw: { attachRight: right.attach, attachLeft: left.attach, angleRight: right.angle, angleLeft: left.angle, chinRight: right.chin, chinLeft: left.chin } };
+    }
+
+    function generateWireframe(h) {
+      const shapes = [];
+      
+      // 1. Череп (эллипс, аппроксимированный 24 сегментами для плавного 3D-вращения)
+      const segments = 24;
+      let skullPts = [];
+      for(let i=0; i<=segments; i++) {
+        const t = (i/segments) * Math.PI * 2;
+        skullPts.push([h.cx + h.rx * Math.cos(t), h.cy + h.ry * Math.sin(t), 0]);
+      }
+      for(let i=0; i<segments; i++) {
+        shapes.push({ type: 'line', p1: skullPts[i], p2: skullPts[i+1], color: '#2563eb', width: 2 });
+      }
+
+      // 2. Челюсть (ломаная линия)
+      const jawPts = [h.jaw.attachLeft, h.jaw.angleLeft, h.jaw.chinLeft, h.jaw.chinRight, h.jaw.angleRight, h.jaw.attachRight];
+      for(let i=0; i<jawPts.length-1; i++) {
+        shapes.push({ type: 'line', p1: [jawPts[i].x, jawPts[i].y, 0], p2: [jawPts[i+1].x, jawPts[i+1].y, 0], color: '#dc2626', width: 2.5 });
+      }
+
+      // 3. Направляющие линии (L0-L5)
+      const gx1 = h.cx - h.headH * 0.6;
+      const gx2 = h.cx + h.headH * 0.6;
+      const linesY = [
+        h.l0, 
+        h.l0 + (h.l3-h.l0)/3, 
+        h.l0 + 2*(h.l3-h.l0)/3, 
+        h.l3, 
+        h.l4, 
+        h.topY + h.headH
+      ];
+      linesY.forEach(y => {
+        shapes.push({ type: 'line', p1: [gx1, y, 0], p2: [gx2, y, 0], color: '#9aa0a6', width: 1, dash: '4 4' });
+      });
+
+      // 4. Центральная вертикаль
+      shapes.push({ type: 'line', p1: [h.cx, h.topY, 0], p2: [h.cx, h.topY + h.headH, 0], color: '#c0c4c9', width: 1, dash: '4 4' });
+
+      // 5. Контрольные точки (кружки)
+      const points = [
+        { p: h.jaw.attachLeft, color: '#2563eb' }, { p: h.jaw.attachRight, color: '#2563eb' },
+        { p: h.jaw.angleLeft, color: '#dc2626' }, { p: h.jaw.angleRight, color: '#dc2626' }
+      ];
+      points.forEach(pt => {
+        shapes.push({ type: 'point', p: [pt.p.x, pt.p.y, 0], color: pt.color, r: 5 });
+      });
+
+      return shapes;
+    }
+
+    // ==========================================
+    // 3. РЕНДЕРИНГ В SVG
+    // ==========================================
+    const NS = 'http://www.w3.org/2000/svg';
+    const F = 600; // Фокусное расстояние для перспективы
+
+    function render() {
+      const ax = (parseFloat(document.getElementById('ax').value) * Math.PI) / 180;
+      const ay = (parseFloat(document.getElementById('ay').value) * Math.PI) / 180;
+      const az = (parseFloat(document.getElementById('az').value) * Math.PI) / 180;
+
+      // Очистка слоёв
+      ['layer-main', 'layer-xy', 'layer-xz', 'layer-yz'].forEach(id => {
+        document.getElementById(id).innerHTML = '';
+      });
+
+      const h = computeHeadGeometry();
+      const shapes = generateWireframe(h);
+
+      shapes.forEach(shape => {
+        if (shape.type === 'line') {
+          const p1_3d = transformPoint(shape.p1, ax, ay, az);
+          const p2_3d = transformPoint(shape.p2, ax, ay, az);
+
+          // Перспектива (Главный вид)
+          const s1 = F / (F + p1_3d[2]);
+          const s2 = F / (F + p2_3d[2]);
+          drawLine('layer-main', p1_3d[0]*s1, p1_3d[1]*s1, p2_3d[0]*s2, p2_3d[1]*s2, shape.color, shape.width * ((s1+s2)/2), shape.dash);
+
+          // Ортогональные проекции
+          drawLine('layer-xy', p1_3d[0], p1_3d[1], p2_3d[0], p2_3d[1], shape.color, shape.width, shape.dash);
+          drawLine('layer-xz', p1_3d[0], p1_3d[2], p2_3d[0], p2_3d[2], shape.color, shape.width, shape.dash);
+          drawLine('layer-yz', p1_3d[1], p1_3d[2], p2_3d[1], p2_3d[2], shape.color, shape.width, shape.dash);
+        } 
+        else if (shape.type === 'point') {
+          const p_3d = transformPoint(shape.p, ax, ay, az);
+          
+          // Перспектива
+          const s = F / (F + p_3d[2]);
+          drawCircle('layer-main', p_3d[0]*s, p_3d[1]*s, shape.r * s, shape.color);
+          
+          // Ортогональные
+          drawCircle('layer-xy', p_3d[0], p_3d[1], shape.r, shape.color);
+          drawCircle('layer-xz', p_3d[0], p_3d[2], shape.r, shape.color);
+          drawCircle('layer-yz', p_3d[1], p_3d[2], shape.r, shape.color);
+        }
+      });
+    }
+
+    function drawLine(layerId, x1, y1, x2, y2, color, width, dash) {
+      const line = document.createElementNS(NS, 'line');
+      line.setAttribute('x1', x1); line.setAttribute('y1', y1);
+      line.setAttribute('x2', x2); line.setAttribute('y2', y2);
+      line.setAttribute('stroke', color);
+      line.setAttribute('stroke-width', width);
+      line.setAttribute('stroke-linecap', 'round');
+      if (dash) line.setAttribute('stroke-dasharray', dash);
+      document.getElementById(layerId).appendChild(line);
+    }
+
+    function drawCircle(layerId, cx, cy, r, color) {
+      const circle = document.createElementNS(NS, 'circle');
+      circle.setAttribute('cx', cx); circle.setAttribute('cy', cy);
+      circle.setAttribute('r', r);
+      circle.setAttribute('fill', color);
+      circle.setAttribute('opacity', '0.9');
+      document.getElementById(layerId).appendChild(circle);
+    }
+
+    // ==========================================
+    // 4. УПРАВЛЕНИЕ ИНТЕРФЕЙСОМ
+    // ==========================================
+    function buildControls() {
+      const container = document.getElementById('head-controls');
+      const groups = {
+        'Череп': ['cut', 'top', 'back'],
+        'Челюсть': ['jawStart', 'jawLength', 'jawTilt', 'jawWidth'],
+        'Подбородок': ['chinHeight', 'chinFront', 'chinWidth', 'chinRound'],
+      };
+      const labels = {
+        cut: 'Ширина головы', top: 'Высота макушки', back: 'Выступ затылка',
+        jawStart: 'Начало челюсти', jawLength: 'Длина челюсти', jawTilt: 'Наклон челюсти', jawWidth: 'Ширина скулы',
+        chinHeight: 'Высота подбородка', chinFront: 'Выступ подбородка', chinWidth: 'Ширина подбородка', chinRound: 'Скругление'
+      };
+
+      for (const [groupName, keys] of Object.entries(groups)) {
+        const title = document.createElement('div');
+        title.style.cssText = 'font-size: 0.7rem; font-weight: 700; color: #6ea8ff; margin: 0.75rem 0 0.4rem 0; text-transform: uppercase;';
+        title.textContent = groupName;
+        container.appendChild(title);
+
+        keys.forEach(key => {
+          const group = document.createElement('div');
+          group.className = 'control-group';
+          
+          const label = document.createElement('label');
+          label.innerHTML = `${labels[key]}: <span class="value-display" id="val-${key}">${headParams[key]}</span>`;
+          
+          const input = document.createElement('input');
+          input.type = 'range';
+          
+          // Настройка диапазонов
+          if (key === 'cut') { input.min = 0.4; input.max = 1.5; input.step = 0.01; }
+          else if (key === 'top' || key === 'back') { input.min = 0.8; input.max = 1.4; input.step = 0.01; }
+          else if (key === 'jawStart') { input.min = -60; input.max = 60; input.step = 1; }
+          else if (key === 'jawLength') { input.min = 0; input.max = 1.2; input.step = 0.01; }
+          else if (key === 'jawTilt') { input.min = -40; input.max = 70; input.step = 1; }
+          else if (key === 'jawWidth' || key === 'chinWidth') { input.min = 0.03; input.max = 0.6; input.step = 0.01; }
+          else if (key === 'chinHeight' || key === 'chinFront') { input.min = 0.5; input.max = 1.5; input.step = 0.01; }
+          else if (key === 'chinRound') { input.min = 0; input.max = 1; input.step = 0.01; }
+
+          input.value = headParams[key];
+          input.addEventListener('input', (e) => {
+            headParams[key] = parseFloat(e.target.value);
+            document.getElementById(`val-${key}`).textContent = headParams[key];
+            render();
+          });
+          
+          group.appendChild(label);
+          group.appendChild(input);
+          container.appendChild(group);
+        });
+      }
+    }
+
+    // Обработчики вращения
+    ['ax', 'ay', 'az'].forEach(id => {
+      document.getElementById(id).addEventListener('input', (e) => {
+        document.getElementById(`val-${id}`).textContent = e.target.value + '°';
+        render();
+      });
+    });
+
+    // Пресеты ракурса (меняют только Y-вращение)
+    window.setPreset = function(deg) {
+      // Преобразуем градусы в диапазон 0-360 для слайдера
+      let val = deg < 0 ? 360 + deg : deg;
+      document.getElementById('ay').value = val;
+      document.getElementById('val-ay').textContent = val + '°';
+      
+      // Обновляем активную кнопку
+      document.querySelectorAll('.view-presets .btn').forEach(btn => btn.classList.remove('active'));
+      event.target.classList.add('active');
+      
+      render();
+    };
+
+    document.getElementById('resetRotBtn').addEventListener('click', () => {
+      document.getElementById('ax').value = 0; document.getElementById('val-ax').textContent = '0°';
+      document.getElementById('ay').value = 0; document.getElementById('val-ay').textContent = '0°';
+      document.getElementById('az').value = 0; document.getElementById('val-az').textContent = '0°';
+      document.querySelectorAll('.view-presets .btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.view-presets .btn')[2].classList.add('active'); // Анфас
+      render();
+    });
+
+    document.getElementById('resetHeadBtn').addEventListener('click', () => {
+      headParams = { ...DEFAULT_PARAMS };
+      buildControls(); // Пересоздаём контролы с новыми значениями
+      render();
     });
 
     // Авто-вращение
     let animId = null;
-    const btn = document.getElementById('animate');
-    btn.addEventListener('click', () => {
+    document.getElementById('animBtn').addEventListener('click', function() {
       if (animId) {
         cancelAnimationFrame(animId);
         animId = null;
-        btn.textContent = '▶ Авто-вращение';
+        this.textContent = '▶ Авто-вращение';
+        this.classList.remove('active');
         return;
       }
-      btn.textContent = '⏸ Остановить';
+      this.textContent = '⏸ Остановить';
+      this.classList.add('active');
       const start = performance.now();
       function tick(t) {
         const dt = (t - start) / 1000;
-        ax.value = (dt * 40)  % 360;
-        ay.value = (dt * 60)  % 360;
-        az.value = (dt * 25)  % 360;
-        update();
+        document.getElementById('ax').value = (dt * 30) % 360;
+        document.getElementById('ay').value = (dt * 45) % 360;
+        document.getElementById('az').value = (dt * 15) % 360;
+        ['ax','ay','az'].forEach(id => document.getElementById(`val-${id}`).textContent = Math.floor(document.getElementById(id).value) + '°');
+        render();
         animId = requestAnimationFrame(tick);
       }
       animId = requestAnimationFrame(tick);
     });
 
-    update();
+    // Экспорт SVG
+    document.getElementById('downloadSvgBtn').addEventListener('click', () => {
+      // Собираем все SVG в один для экспорта
+      const mainSvg = document.getElementById('svg-main').cloneNode(true);
+      const serializer = new XMLSerializer();
+      let source = serializer.serializeToString(mainSvg);
+      source = '<?xml version="1.0" standalone="no"?>\r\n' + source;
+      const url = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(source);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "head_3d_geometry.svg";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    });
+
+    // Инициализация
+    buildControls();
+    render();
   </script>
 </body>
 </html>
