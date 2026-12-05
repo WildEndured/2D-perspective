@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Вращение двух точек</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: -apple-system, Segoe UI, Roboto, sans-serif;
+      background: linear-gradient(135deg, #1e1e2f, #2a2a40);
+      color: #eee;
+      gap: 24px;
+      padding: 20px;
+    }
+    h1 { margin: 0; font-weight: 400; letter-spacing: 1px; }
+    .card {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+    }
+    svg {
+      display: block;
+      background: radial-gradient(circle at center, #2d2d48, #1a1a2e);
+      border-radius: 12px;
+    }
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      width: 100%;
+      max-width: 420px;
+    }
+    input[type=range] {
+      flex: 1;
+      accent-color: #6ea8ff;
+      height: 6px;
+    }
+    .angle {
+      font-variant-numeric: tabular-nums;
+      font-size: 1.2em;
+      min-width: 60px;
+      text-align: right;
+      color: #6ea8ff;
+    }
+    .point-a { fill: #ff6b6b; }
+    .point-b { fill: #6ea8ff; }
+    .line    { stroke: #ffffff; stroke-width: 2; stroke-linecap: round; }
+    .label   { fill: #ccc; font-size: 14px; font-family: sans-serif; }
+  </style>
+</head>
+<body>
+  <h1>Вращение двух точек</h1>
+
+  <div class="card">
+    <svg id="canvas" width="420" height="420" viewBox="-210 -210 420 420">
+      <!-- Круг-орбита (для наглядности) -->
+      <circle cx="0" cy="0" r="150" fill="none" stroke="rgba(255,255,255,0.08)" stroke-dasharray="3 4"/>
+
+      <!-- Группа, которую будем вращать -->
+      <g id="rotor">
+        <line class="line" x1="0" y1="0" x2="150" y2="0"/>
+        <circle class="point-b" cx="150" cy="0" r="10"/>
+        <text class="label" x="160" y="5">B</text>
+      </g>
+
+      <!-- Центральная точка (неподвижна) -->
+      <circle class="point-a" cx="0" cy="0" r="10"/>
+      <text class="label" x="-20" y="-12">A</text>
+    </svg>
+  </div>
+
+  <div class="controls">
+    <span>Поворот:</span>
+    <input type="range" id="slider" min="0" max="360" value="0" step="1">
+    <span class="angle" id="angle">0°</span>
+  </div>
+
+  <script>
+    const slider = document.getElementById('slider');
+    const angleLabel = document.getElementById('angle');
+    const rotor = document.getElementById('rotor');
+
+    function update() {
+      const deg = slider.value;
+      rotor.setAttribute('transform', `rotate(${deg})`);
+      angleLabel.textContent = deg + '°';
+    }
+
+    slider.addEventListener('input', update);
+    update();
+  </script>
+</body>
+</html>
