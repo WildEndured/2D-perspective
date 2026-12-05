@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Голова Лумиса: 3D Проекции</title>
+  <title>Голова Лумиса: 3D</title>
   <style>
     :root {
       --bg: #1e1e2f;
@@ -11,8 +11,6 @@
       --text: #e2e8f0;
       --accent: #6ea8ff;
       --border: rgba(255,255,255,0.1);
-      --red-line: #f03e6e;
-      --blue-line: #3b7cff;
     }
     * { box-sizing: border-box; }
     body {
@@ -44,67 +42,43 @@
     .canvas-area {
       flex: 1;
       display: flex;
-      flex-direction: column;
-      padding: 1rem;
-      gap: 1rem;
-      overflow-y: auto;
+      justify-content: center;
+      align-items: center;
+      padding: 2rem;
       background: radial-gradient(circle at center, #252538, #1a1a2e);
     }
+    
     .main-view {
       background: rgba(0,0,0,0.2);
       border: 1px solid var(--border);
-      border-radius: 12px;
+      border-radius: 16px;
       padding: 1rem;
       display: flex;
       justify-content: center;
       align-items: center;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.3);
     }
-    .projections {
-      display: flex;
-      gap: 1rem;
-      justify-content: center;
-      flex-wrap: wrap;
-    }
-    .proj-card {
-      background: rgba(0,0,0,0.2);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 0.75rem;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-    }
-    .proj-card h3 {
-      margin: 0 0 0.5rem 0;
-      font-size: 0.75rem;
-      color: #94a3b8;
-      text-transform: uppercase;
-      letter-spacing: 1px;
-    }
+
     svg {
       display: block;
       max-width: 100%;
       height: auto;
     }
-    .grid-line { stroke: rgba(255,255,255,0.05); stroke-width: 1; }
-    .axis-x { stroke: #ff6b6b; stroke-width: 1.5; }
-    .axis-y { stroke: #51cf66; stroke-width: 1.5; }
-    .axis-z { stroke: #6ea8ff; stroke-width: 1.5; }
 
     .controls-panel {
-      width: 360px;
+      width: 340px;
       background: var(--panel);
       border-left: 1px solid var(--border);
-      padding: 1rem;
+      padding: 1.5rem;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
-      gap: 1rem;
+      gap: 1.5rem;
       flex-shrink: 0;
     }
     .panel-section {
       border-bottom: 1px solid var(--border);
-      padding-bottom: 1rem;
+      padding-bottom: 1.5rem;
     }
     .panel-section:last-child { border-bottom: none; }
     .panel-title {
@@ -112,15 +86,14 @@
       font-weight: 700;
       margin: 0 0 0.75rem 0;
       color: #fff;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
     }
     .control-group {
       display: flex;
       flex-direction: column;
       gap: 0.25rem;
-      margin-bottom: 0.6rem;
+      margin-bottom: 0.75rem;
     }
     .control-group label {
       font-size: 0.75rem;
@@ -146,102 +119,76 @@
     }
     .btn {
       flex: 1;
-      padding: 0.5rem;
+      padding: 0.6rem;
       background-color: rgba(255,255,255,0.08);
       color: var(--text);
       border: 1px solid var(--border);
-      border-radius: 6px;
-      font-size: 0.8rem;
+      border-radius: 8px;
+      font-size: 0.85rem;
       font-weight: 500;
       cursor: pointer;
       transition: all 0.2s;
     }
     .btn:hover { background-color: rgba(255,255,255,0.15); }
-    .btn.active { background-color: var(--accent); color: #fff; border-color: var(--accent); }
     .btn-primary { background-color: var(--accent); color: #fff; border: none; }
     .btn-primary:hover { background-color: #5a92e0; }
 
     .view-presets {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
-      gap: 4px;
-      margin-bottom: 0.75rem;
+      gap: 6px;
     }
     .view-presets .btn {
-      font-size: 0.7rem;
-      padding: 0.4rem 0.2rem;
+      font-size: 0.75rem;
+      padding: 0.5rem 0.2rem;
       text-align: center;
-      line-height: 1.2;
+    }
+    .view-presets .btn.active {
+      background-color: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
     }
     .group-h {
       font-size: 0.7rem;
       font-weight: 700;
       color: var(--accent);
-      margin: 0.75rem 0 0.4rem 0;
-      padding-bottom: 2px;
+      margin: 1rem 0 0.5rem 0;
+      padding-bottom: 4px;
       border-bottom: 1px dashed var(--border);
     }
 
-    @media (max-width: 900px) {
+    @media (max-width: 800px) {
       .main-layout { flex-direction: column; }
-      .controls-panel { width: 100%; border-left: none; border-top: 1px solid var(--border); max-height: 50vh; }
+      .controls-panel { 
+        width: 100%; 
+        border-left: none; 
+        border-top: 1px solid var(--border); 
+        max-height: 45vh; 
+      }
+      .canvas-area { padding: 1rem; }
     }
   </style>
 </head>
 <body>
 
   <header>
-    <h1>🧠 Голова Лумиса: 3D Проекции</h1>
+    <h1>🧠 Голова Лумиса</h1>
     <button class="btn btn-primary" id="downloadSvgBtn" style="flex: 0 0 auto; padding: 0.5rem 1rem;">Скачать SVG</button>
   </header>
 
   <div class="main-layout">
     <div class="canvas-area">
       <div class="main-view">
-        <svg id="svg-main" width="400" height="400" viewBox="-250 -250 500 500">
-          <line class="axis-x" x1="-240" y1="0" x2="240" y2="0"/>
-          <line class="axis-y" x1="0" y1="-240" x2="0" y2="240"/>
-          <text x="230" y="-10" fill="#ff6b6b" font-size="14" font-family="sans-serif">X</text>
-          <text x="10" y="-230" fill="#51cf66" font-size="14" font-family="sans-serif">Y</text>
+        <!-- Чистый холст без осей и сетки -->
+        <svg id="svg-main" width="500" height="500" viewBox="-300 -300 600 600">
           <g id="layer-main"></g>
         </svg>
-      </div>
-
-      <div class="projections">
-        <div class="proj-card">
-          <h3>Вид спереди (XY)</h3>
-          <svg id="svg-xy" width="160" height="160" viewBox="-250 -250 500 500">
-            <line class="grid-line" x1="-240" y1="0" x2="240" y2="0"/>
-            <line class="grid-line" x1="0" y1="-240" x2="0" y2="240"/>
-            <g id="layer-xy"></g>
-          </svg>
-        </div>
-        <div class="proj-card">
-          <h3>Вид сверху (XZ)</h3>
-          <svg id="svg-xz" width="160" height="160" viewBox="-250 -250 500 500">
-            <line class="grid-line" x1="-240" y1="0" x2="240" y2="0"/>
-            <line class="grid-line" x1="0" y1="-240" x2="0" y2="240"/>
-            <text x="230" y="-10" fill="#ff6b6b" font-size="14" font-family="sans-serif">X</text>
-            <text x="10" y="-230" fill="#6ea8ff" font-size="14" font-family="sans-serif">Z</text>
-            <g id="layer-xz"></g>
-          </svg>
-        </div>
-        <div class="proj-card">
-          <h3>Вид сбоку (YZ)</h3>
-          <svg id="svg-yz" width="160" height="160" viewBox="-250 -250 500 500">
-            <line class="grid-line" x1="-240" y1="0" x2="240" y2="0"/>
-            <line class="grid-line" x1="0" y1="-240" x2="0" y2="240"/>
-            <text x="10" y="-230" fill="#51cf66" font-size="14" font-family="sans-serif">Y</text>
-            <text x="230" y="-10" fill="#6ea8ff" font-size="14" font-family="sans-serif">Z</text>
-            <g id="layer-yz"></g>
-          </svg>
-        </div>
       </div>
     </div>
 
     <div class="controls-panel">
       <div class="panel-section">
-        <div class="panel-title">🔄 Ракурс (Пресеты формы)</div>
+        <div class="panel-title">Пресеты формы</div>
         <div class="view-presets">
           <button class="btn active" onclick="setPreset('standard')">Стандарт</button>
           <button class="btn" onclick="setPreset('youth')">Юноша</button>
@@ -251,7 +198,7 @@
       </div>
 
       <div class="panel-section">
-        <div class="panel-title">🌍 3D Вращение</div>
+        <div class="panel-title">3D Вращение</div>
         <div class="control-group">
           <label>α (вокруг X, крен): <span class="value-display" id="val-ax">0°</span></label>
           <input type="range" id="ax" min="0" max="360" value="0">
@@ -265,15 +212,14 @@
           <input type="range" id="az" min="0" max="360" value="0">
         </div>
         <div class="btn-row">
-          <button class="btn" id="resetRotBtn">Сброс</button>
-          <button class="btn" id="animBtn">▶ Авто</button>
+          <button class="btn" id="resetRotBtn">Сброс вращения</button>
         </div>
       </div>
 
       <div class="panel-section">
-        <div class="panel-title">⚙️ Параметры формы</div>
+        <div class="panel-title">Параметры формы</div>
         <div id="head-controls"></div>
-        <button class="btn" id="resetHeadBtn" style="width: 100%; margin-top: 0.5rem;">Сбросить форму</button>
+        <button class="btn" id="resetHeadBtn" style="width: 100%; margin-top: 1rem;">Сбросить форму</button>
       </div>
     </div>
   </div>
@@ -419,7 +365,6 @@
         return [arc(-Math.PI + t0, -t0), arc(t0, Math.PI - t0)];
       };
 
-      // 1. Основной круг
       const pts1 = [];
       for (let i = 0; i < 128; i++) {
         const t = (i / 128) * Math.PI * 2;
@@ -427,13 +372,11 @@
       }
       add('1', 'red', pts1, true);
 
-      // 2, 4, 5. Кольца
       for (const [id, color, z] of [['2', 'red', zEye], ['4', 'blue', zHair], ['5', 'blue', zNose]]) {
         const parts = ring(z);
         for (const part of parts) add(id, color, part.pts, part.closed);
       }
 
-      // 3. Боковые кольца
       for (const sx of [1, -1]) {
         const x = sx * xPlane;
         const circle = [];
@@ -443,7 +386,6 @@
         add('3', 'red', [rim(Math.PI, x), rim(0, x)]);
       }
 
-      // 7. Челюсть
       const A = rim(rad(-90 - s.jaw_start));
       const tilt = rad(s.jaw_tilt);
       const B = [s.jaw_x, A[1] - s.jaw_len * Math.sin(tilt), A[2] - s.jaw_len * Math.cos(tilt)];
@@ -456,7 +398,6 @@
       ], 0.05);
       add('7', 'blue', jaw.pts);
 
-      // 8. Соединения челюсти с глазами (улучшенный поиск ближайшей точки)
       let closestToCf = jaw.pts[0];
       let minDist = Infinity;
       for (const pt of jaw.pts) {
@@ -471,7 +412,6 @@
       add('8', 'blue', [CfR, eyeEdge]);
       add('8', 'blue', [CfL, mirror(eyeEdge)]);
 
-      // 6. Центральная линия
       const front = surf(stretch(0, -Math.sqrt(Math.max(0, 1 - zEyeU * zEyeU)), zEyeU));
       const chinMid = [0, -s.chin_front, zChin];
       add('6', 'red', [front, chinMid]);
@@ -480,15 +420,13 @@
     }
 
     // ==========================================
-    // 3. РЕНДЕРИНГ В SVG
+    // 3. РЕНДЕРИНГ В SVG (ТОЛЬКО ГЛАВНЫЙ ВИД)
     // ==========================================
     const NS = 'http://www.w3.org/2000/svg';
-    const F = 600; // Фокусное расстояние
-    const LOOMIS_SCALE = 160; // МАСШТАБИРОВАНИЕ: переводим координаты ~1.0 в пиксели SVG
+    const F = 600; 
+    const LOOMIS_SCALE = 160; 
 
     function mapLoomisTo3D(p) {
-      // Loomis: [x=ширина, y=глубина, z=вертикаль(вверх+)]
-      // SVG 3D: [X=ширина, Y=вертикаль(вниз+), Z=глубина(в экран+)]
       return [
         p[0] * LOOMIS_SCALE, 
         -p[2] * LOOMIS_SCALE, 
@@ -501,9 +439,7 @@
       const ay = (parseFloat(document.getElementById('ay').value) * Math.PI) / 180;
       const az = (parseFloat(document.getElementById('az').value) * Math.PI) / 180;
 
-      ['layer-main', 'layer-xy', 'layer-xz', 'layer-yz'].forEach(id => {
-        document.getElementById(id).innerHTML = '';
-      });
+      document.getElementById('layer-main').innerHTML = '';
 
       const head = buildHead(headParams, 0);
       const COLORS = { red: '#f03e6e', blue: '#3b7cff' };
@@ -518,28 +454,17 @@
         for (let i = 0; i < pts3d.length - 1; i++) {
           const p1 = pts3d[i];
           const p2 = pts3d[i+1];
-
-          // Перспектива (Главный вид)
           const s1 = F / (F + p1[2]);
           const s2 = F / (F + p2[2]);
           drawLine('layer-main', p1[0]*s1, p1[1]*s1, p2[0]*s2, p2[1]*s2, color, width * ((s1+s2)/2), dash);
-
-          // Ортогональные проекции
-          drawLine('layer-xy', p1[0], p1[1], p2[0], p2[1], color, width, dash);
-          drawLine('layer-xz', p1[0], p1[2], p2[0], p2[2], color, width, dash);
-          drawLine('layer-yz', p1[1], p1[2], p2[1], p2[2], color, width, dash);
         }
 
-        // Замыкание для closed-линий
         if (line.closed && pts3d.length > 2) {
           const p1 = pts3d[pts3d.length - 1];
           const p2 = pts3d[0];
           const s1 = F / (F + p1[2]);
           const s2 = F / (F + p2[2]);
           drawLine('layer-main', p1[0]*s1, p1[1]*s1, p2[0]*s2, p2[1]*s2, color, width * ((s1+s2)/2), dash);
-          drawLine('layer-xy', p1[0], p1[1], p2[0], p2[1], color, width, dash);
-          drawLine('layer-xz', p1[0], p1[2], p2[0], p2[2], color, width, dash);
-          drawLine('layer-yz', p1[1], p1[2], p2[1], p2[2], color, width, dash);
         }
       });
     }
@@ -612,7 +537,10 @@
       buildControls();
       document.querySelectorAll('.view-presets .btn').forEach(b => b.classList.remove('active'));
       event.target.classList.add('active');
-      if (name === 'standard') { document.getElementById('ay').value = 0; document.getElementById('val-ay').textContent = '0°'; }
+      if (name === 'standard') { 
+        document.getElementById('ay').value = 0; 
+        document.getElementById('val-ay').textContent = '0°'; 
+      }
       render();
     };
 
@@ -629,30 +557,6 @@
       render();
     });
 
-    let animId = null;
-    document.getElementById('animBtn').addEventListener('click', function() {
-      if (animId) {
-        cancelAnimationFrame(animId);
-        animId = null;
-        this.textContent = '▶ Авто';
-        this.classList.remove('active');
-        return;
-      }
-      this.textContent = '⏸ Стоп';
-      this.classList.add('active');
-      const start = performance.now();
-      function tick(t) {
-        const dt = (t - start) / 1000;
-        document.getElementById('ax').value = (dt * 20) % 360;
-        document.getElementById('ay').value = (dt * 35) % 360;
-        document.getElementById('az').value = (dt * 10) % 360;
-        ['ax','ay','az'].forEach(id => document.getElementById(`val-${id}`).textContent = Math.floor(document.getElementById(id).value) + '°');
-        render();
-        animId = requestAnimationFrame(tick);
-      }
-      animId = requestAnimationFrame(tick);
-    });
-
     document.getElementById('downloadSvgBtn').addEventListener('click', () => {
       const mainSvg = document.getElementById('svg-main').cloneNode(true);
       const serializer = new XMLSerializer();
@@ -661,7 +565,7 @@
       const url = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(source);
       const link = document.createElement("a");
       link.href = url;
-      link.download = "loomis_head_3d.svg";
+      link.download = "loomis_head.svg";
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
