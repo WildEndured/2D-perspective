@@ -257,6 +257,8 @@
       { key: 'r0',         label: '③ Размер круга',          min: 0.3,  max: 0.95, step: 0.01, def: 0.68, group: 'Голова (сфера)' },
       { key: 'eye',        label: '② Уровень глаз',          min: -0.9, max: 0.9,  step: 0.01, def: 0.0,  group: 'Лицо' },
       { key: 'forehead',   label: '④ Линия волос',           min: 0.3,  max: 1.4,  step: 0.01, def: 1.0,  group: 'Лицо' },
+      { key: 'nose_len',   label: '⑤ Длина носа',            min: 0.8,  max: 1.5,  step: 0.01, def: 1.1,  group: 'Лицо' },
+      { key: 'nose_z',     label: '⑤ Высота носа',           min: -0.8, max: -0.2, step: 0.01, def: -0.5, group: 'Лицо' },
       { key: 'jaw_start',  label: 'Ⓐ Начало челюсти',        min: -60,  max: 60,   step: 1,    def: 0,    group: 'Челюсть', unit: '°' },
       { key: 'jaw_len',    label: '⑦ Длина челюсти',         min: 0,    max: 1.2,  step: 0.01, def: 0.4,  group: 'Челюсть' },
       { key: 'jaw_tilt',   label: '⑦ Наклон челюсти',        min: -40,  max: 70,   step: 1,    def: 10,   group: 'Челюсть', unit: '°' },
@@ -268,10 +270,10 @@
     ];
 
     const PRESETS = {
-      standard: { r0: 0.68, eye: 0.0,   jaw_len: 0.40, jaw_x: 0.62, chin_len: 1.0,  chin_w: 0.22 },
-      youth:    { r0: 0.70, eye: -0.1,  jaw_len: 0.45, jaw_x: 0.60, chin_len: 1.05, chin_w: 0.18 },
-      girl:     { r0: 0.64, eye: -0.35, jaw_len: 0.30, jaw_x: 0.55, chin_len: 0.85, chin_w: 0.16 },
-      child:    { r0: 0.58, eye: -0.6,  jaw_len: 0.20, jaw_x: 0.60, chin_len: 0.65, chin_w: 0.25 },
+      standard: { r0: 0.68, eye: 0.0,   jaw_len: 0.40, jaw_x: 0.62, chin_len: 1.0,  chin_w: 0.22, nose_len: 1.1, nose_z: -0.5 },
+      youth:    { r0: 0.70, eye: -0.1,  jaw_len: 0.45, jaw_x: 0.60, chin_len: 1.05, chin_w: 0.18, nose_len: 1.15, nose_z: -0.45 },
+      girl:     { r0: 0.64, eye: -0.35, jaw_len: 0.30, jaw_x: 0.55, chin_len: 0.85, chin_w: 0.16, nose_len: 1.0, nose_z: -0.4 },
+      child:    { r0: 0.58, eye: -0.6,  jaw_len: 0.20, jaw_x: 0.60, chin_len: 0.65, chin_w: 0.25, nose_len: 0.9, nose_z: -0.3 },
     };
 
     let headParams = {};
@@ -417,15 +419,15 @@
 
       // ⑥ Центральная вертикаль с 5 анатомическими точками
       // Точка 2: Переносица (чуть выше уровня глаз, на поверхности лба)
-      const zBrow = zEye + 0.12;  // на 0.12 выше уровня глаз
+      const zBrow = zEye + 0.12;
       const zBrowU = zBrow / ball.sz(zBrow);
       const browLine = surf(stretch(0, -Math.sqrt(Math.max(0, 1 - zBrowU * zBrowU)), zBrowU));
 
       // Точка 3: Уровень глаз (середина лба)
       const front = surf(stretch(0, -Math.sqrt(Math.max(0, 1 - zEyeU * zEyeU)), zEyeU));
 
-      // Точка 4: Кончик носа (на глубине -r0, на экваторе)
-      const noseTip = surf(stretch(0, -1.1, -0.5));
+      // Точка 4: Кончик носа (теперь управляется ползунками nose_len и nose_z)
+      const noseTip = surf(stretch(0, -s.nose_len, s.nose_z));
 
       // Точка 5: Подбородок
       const chinMid = [0, -s.chin_front, zChin];
