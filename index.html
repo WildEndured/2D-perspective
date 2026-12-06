@@ -252,6 +252,7 @@
             <image id="bgImage" href="" x="-300" y="-300" width="600" height="600"
                    preserveAspectRatio="xMidYMid meet" style="display: none;" />
           </g>
+          <g id="layer-sphere"></g>
           <g id="layer-main"></g>
           <g id="layer-points"></g>
         </svg>
@@ -297,6 +298,10 @@
 
       <div class="panel-section">
         <div class="panel-title">⚙️ Отображение</div>
+        <div class="toggle-row">
+          <span>Показывать сферу</span>
+          <input type="checkbox" id="showSphere" checked>
+        </div>
         <div class="toggle-row">
           <span>Показывать точки</span>
           <input type="checkbox" id="showPoints">
@@ -632,43 +637,19 @@
         }
       };
 
-      // ============================================================
-      // Форма ЛЕВОГО глаза по инструкции
-      // ============================================================
       const W = eyeW, H = eyeH;
       const leftSegments = [];
 
-      // 1. Нижнее веко: (0,0) → (W,0) — ПРЯМАЯ
       leftSegments.push(lineLocal(0, 0, W, 0));
+      leftSegments.push(curveLocal(W, 0, W, H/2, W * 0.85, H/4));
+      leftSegments.push(curveLocal(W, H/2, W/3, H, (W + W/3)/2, H * 0.95));
+      leftSegments.push(curveLocal(W/3, H, 0, H/2, W * 0.15, H * 0.95));
 
-      // 2. Внешний уголок: (W,0) → (W,H/2) — кривая, вогнутая внутрь
-      leftSegments.push(curveLocal(
-        W, 0,
-        W, H/2,
-        W * 0.85, H/4
-      ));
-
-      // 3. Верхнее веко 1: (W,H/2) → (W/3,H) — кривая, выпуклая вверх
-      leftSegments.push(curveLocal(
-        W, H/2,
-        W/3, H,
-        (W + W/3)/2, H * 0.95
-      ));
-
-      // 4. Верхнее веко 2: (W/3,H) → (0,H/2) — кривая, вогнутая внутрь
-      leftSegments.push(curveLocal(
-        W/3, H,
-        0, H/2,
-        W * 0.15, H * 0.95
-      ));
-
-      // Левая сторона: sideSign = -1
       leftSegments.forEach(seg => {
         const pts3d = seg.map(([u, v]) => localTo3D(u, v, -1));
         add('11', 'red', pts3d);
       });
 
-      // Правая сторона: зеркало. Порядок точек реверсим для правильной кривизны
       leftSegments.forEach(seg => {
         const mirrored = seg.map(([u, v]) => localTo3D(u, v, +1)).reverse();
         add('11', 'red', mirrored);
@@ -677,7 +658,25 @@
       buildGrid(+1);
       buildGrid(-1);
 
-      return { lines, points };
+      // ============================================================
+      // Сэмплы поверхности сферы для заливки (силуэт)
+      // ============================================================
+      const sphereSamples = [];
+      const SEG = 32;
+      for (let i = 0; i <= SEG; i++) {
+        const u = i / SEG;
+        const v = u * Math.PI * 2;
+        for (let j = 0; j <= SEG; j++) {
+          const t = j / SEG;
+          const w = t * Math.PI;
+          const x = Math.sin(w) * Math.cos(v);
+          const y = Math.sin(w) * Math.sin(v);
+          const z = Math.cos(w);
+          sphereSamples.push(surf(stretch(x, y, z)));
+        }
+      }
+
+      return { lines, points, sphereSamples };
     }
 
     // ==========================================
@@ -702,10 +701,51 @@
 
       document.getElementById('layer-main').innerHTML = '';
       document.getElementById('layer-points').innerHTML = '';
+      document.getElementById('layer-sphere').innerHTML = '';
 
       const head = buildHead(headParams, 0);
       const COLORS = { red: '#f03e6e', blue: '#3b7cff', green: '#22c55e' };
 
+      // 1. Заливка сферы — через выпуклую оболочку проекций
+      const showSphere = document.getElementById('showSphere').checked;
+      if (showSphere && head.sphereSamples) {
+        const screenPts = head.sphereSamples.map(p => {
+          const p3d = transformPoint(mapLoomisTo3D(p), ax, ay, az);
+          const s = F / (F + p3d[2]);
+          return [p3d[0] * s, p3d[1] * s];
+        });
+
+        screenPts.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+        const cross = (o, a, b) => (a[0]-o[0])*(b[1]-o[1]) - (a[1]-o[1])*(b[0]-o[0]);
+        const lower = [];
+        for (const p of screenPts) {
+          while (lower.length >= 2 && cross(lower[lower.length-2], lower[lower.length-1], p) <= 0) lower.pop();
+          lower.push(p);
+        }
+        const upper = [];
+        for (let i = screenPts.length - 1; i >= 0; i--) {
+          const p = screenPts[i];
+          while (upper.length >= 2 && cross(upper[upper.length-2], upper[upper.length-1], p) <= 0) upper.pop();
+          upper.push(p);
+        }
+        const hull = lower.slice(0, -1).concat(upper.slice(0, -1));
+
+        if (hull.length > 2) {
+          let d = '';
+          hull.forEach((p, i) => {
+            d += (i === 0 ? 'M' : 'L') + p[0].toFixed(2) + ',' + p[1].toFixed(2);
+          });
+          d += 'Z';
+          const path = document.createElementNS(NS, 'path');
+          path.setAttribute('d', d);
+          path.setAttribute('fill', '#d4ccdc');
+          path.setAttribute('fill-opacity', '0.55');
+          path.setAttribute('stroke', 'none');
+          document.getElementById('layer-sphere').appendChild(path);
+        }
+      }
+
+      // 2. Линии
       head.lines.forEach(line => {
         const color = COLORS[line.color] || '#fff';
         let width;
@@ -733,6 +773,7 @@
         }
       });
 
+      // 3. Точки
       const showPoints = document.getElementById('showPoints').checked;
       const showLabels = document.getElementById('showLabels').checked;
 
@@ -972,6 +1013,7 @@
       render();
     });
 
+    document.getElementById('showSphere').addEventListener('change', render);
     document.getElementById('showPoints').addEventListener('change', render);
     document.getElementById('showLabels').addEventListener('change', render);
 
