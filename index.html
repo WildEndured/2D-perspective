@@ -210,6 +210,21 @@
       line-height: 1.4;
     }
 
+    /* Переключатель */
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.4rem 0;
+      font-size: 0.8rem;
+    }
+    .toggle-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
     @media (max-width: 800px) {
       .main-layout { flex-direction: column; }
       .controls-panel {
@@ -239,6 +254,8 @@
                    preserveAspectRatio="xMidYMid meet" style="display: none;" />
           </g>
           <g id="layer-main"></g>
+          <!-- 🆕 Слой для точек -->
+          <g id="layer-points"></g>
         </svg>
       </div>
     </div>
@@ -278,6 +295,19 @@
           <button class="btn" onclick="setViewAngle(0, 0, 0)">Анфас</button>
           <button class="btn" onclick="setViewAngle(0, -90, 0)">Профиль</button>
           <button class="btn" onclick="setViewAngle(0, -45, 0)">3/4</button>
+        </div>
+      </div>
+
+      <!-- 🆕 Отображение точек -->
+      <div class="panel-section">
+        <div class="panel-title">⚙️ Отображение</div>
+        <div class="toggle-row">
+          <span>Показывать точки</span>
+          <input type="checkbox" id="showPoints" checked>
+        </div>
+        <div class="toggle-row">
+          <span>Показывать подписи</span>
+          <input type="checkbox" id="showLabels" checked>
         </div>
       </div>
 
@@ -439,6 +469,10 @@
       const lines = [];
       const add = (id, color, pts, closed = false) => lines.push({ id, color, closed, pts });
 
+      // 🆕 Массив для опорных точек
+      const points = [];
+      const addPoint = (name, p, color = '#ffdd00') => points.push({ name, p, color });
+
       const ring = (z) => {
         const zu = z / ball.sz(z);
         const rho = Math.sqrt(Math.max(0, 1 - zu * zu));
@@ -536,6 +570,20 @@
       // Подбородок
       const pChin = [0, -s.chin_front, zChin];
 
+      // 🆕 Регистрируем все опорные точки (только для отображения, на геометрию не влияет)
+      addPoint('Лоб', pLob, '#ffdd00');
+      addPoint('Переносица', pPer, '#ffdd00');
+      addPoint('Нос', pNose, '#ff8800');
+      addPoint('Губы', pLips, '#ff8800');
+      addPoint('Подбородок', pChin, '#ff8800');
+
+      // 🆕 Дополнительные точки каркаса
+      addPoint('Макушка', [0, 0, r0 * s.top], '#a78bfa');
+      addPoint('Затылок', [0, r0 * s.back, 0], '#a78bfa');
+      addPoint('Центр глаз', [0, -r0, zEye], '#22d3ee');
+      addPoint('Угол челюсти', A, '#22d3ee');
+      addPoint('Скула', B, '#22d3ee');
+
       const centerProfile = rounded(
         [
           { p: pLob },
@@ -548,7 +596,7 @@
       );
       add('6', 'red', centerProfile.pts);
 
-      return { lines };
+      return { lines, points }; // 🆕 возвращаем и точки
     }
 
     // ==========================================
@@ -572,10 +620,12 @@
       const az = (parseFloat(document.getElementById('az').value) * Math.PI) / 180;
 
       document.getElementById('layer-main').innerHTML = '';
+      document.getElementById('layer-points').innerHTML = '';
 
       const head = buildHead(headParams, 0);
       const COLORS = { red: '#f03e6e', blue: '#3b7cff' };
 
+      // 1. Рисуем линии
       head.lines.forEach(line => {
         const color = COLORS[line.color] || '#fff';
         // Делаем линию 6 (профиль) такой же жирной, как основной круг
@@ -600,6 +650,45 @@
           drawLine('layer-main', p1[0]*s1, p1[1]*s1, p2[0]*s2, p2[1]*s2, color, width * ((s1+s2)/2), dash);
         }
       });
+
+      // 2. 🆕 Рисуем точки
+      const showPoints = document.getElementById('showPoints').checked;
+      const showLabels = document.getElementById('showLabels').checked;
+
+      if (showPoints) {
+        head.points.forEach(pt => {
+          const p3d = transformPoint(mapLoomisTo3D(pt.p), ax, ay, az);
+          const s = F / (F + p3d[2]);
+          const x = p3d[0] * s;
+          const y = p3d[1] * s;
+          const r = Math.max(1.5, 5 * s);
+
+          const circle = document.createElementNS(NS, 'circle');
+          circle.setAttribute('cx', x);
+          circle.setAttribute('cy', y);
+          circle.setAttribute('r', r);
+          circle.setAttribute('fill', pt.color);
+          circle.setAttribute('stroke', '#000');
+          circle.setAttribute('stroke-width', '1');
+          circle.setAttribute('opacity', '0.95');
+          document.getElementById('layer-points').appendChild(circle);
+
+          if (showLabels) {
+            const text = document.createElementNS(NS, 'text');
+            text.setAttribute('x', x + r + 4);
+            text.setAttribute('y', y - r - 2);
+            text.setAttribute('fill', pt.color);
+            text.setAttribute('font-size', '11');
+            text.setAttribute('font-weight', '600');
+            text.setAttribute('font-family', 'sans-serif');
+            text.setAttribute('stroke', '#000');
+            text.setAttribute('stroke-width', '3');
+            text.setAttribute('paint-order', 'stroke');
+            text.textContent = pt.name;
+            document.getElementById('layer-points').appendChild(text);
+          }
+        });
+      }
     }
 
     function drawLine(layerId, x1, y1, x2, y2, color, width, dash) {
@@ -830,6 +919,10 @@
       buildControls();
       render();
     });
+
+    // 🆕 Реакция на переключатели точек
+    document.getElementById('showPoints').addEventListener('change', render);
+    document.getElementById('showLabels').addEventListener('change', render);
 
     document.getElementById('downloadSvgBtn').addEventListener('click', () => {
       const mainSvg = document.getElementById('svg-main').cloneNode(true);
