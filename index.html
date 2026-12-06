@@ -328,8 +328,8 @@
           <input type="range" id="ax" min="0" max="360" value="0">
         </div>
         <div class="control-group">
-          <label>β (вокруг Y, поворот): <span class="value-display" id="val-ay">-90°</span></label>
-          <input type="range" id="ay" min="0" max="360" value="270">
+          <label>β (вокруг Y, поворот): <span class="value-display" id="val-ay">0°</span></label>
+          <input type="range" id="ay" min="0" max="360" value="0">
         </div>
         <div class="control-group">
           <label>γ (вокруг Z, наклон): <span class="value-display" id="val-az">0°</span></label>
@@ -548,13 +548,7 @@
       // ⑥ ЦЕНТРАЛЬНАЯ ВЕРТИКАЛЬ (ПРОФИЛЬ ЛИЦА)
       // Строго по оси X=0. Создает S-образную форму как на референсе.
       // ============================================================
-      
-      // Точка на лбу
-      //const zLob = zHair * 0.9;
-      //const zLobU = zLob / ball.sz(zLob);
-      //const yLobU = -Math.sqrt(Math.max(0, 1 - zLobU * zLobU));
-      //const pLob = surf(stretch(0, yLobU, zLobU));
-
+    
       // Переносица (впадина)
       const zPer = zEye + -0.5;
       const zPerU = zPer / ball.sz(zPer);
@@ -571,7 +565,6 @@
       const pChin = [0, -s.chin_front, zChin];
 
       // 🆕 Регистрируем все опорные точки (только для отображения, на геометрию не влияет)
-      // addPoint('Лоб', pLob, '#ffdd00');
       addPoint('Переносица_1', pPer_1, '#ffdd00');
       addPoint('Переносица_2', pPer_2, '#ff8800');
       addPoint('Нос', pNose, '#ff8800');
@@ -586,7 +579,6 @@
 
       const centerProfile = rounded(
         [
-          //{ p: pLob },
           { p: pPer_1,       k: 0.8 }, // сильный излом для переносицы
           { p: pPer_2,      k: 0 }, // скругление носа
           { p: pNose,      k: 0 }, // губы
@@ -944,7 +936,7 @@
     buildControls();
     
     // По умолчанию ставим профиль (как на референсе)
-    setViewAngle(0, -90, 0);
+    setViewAngle(0, 0, 0);
   </script>
 </body>
 </html>
