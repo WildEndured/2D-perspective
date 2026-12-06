@@ -556,7 +556,7 @@
       //const pLob = surf(stretch(0, yLobU, zLobU));
 
       // Переносица (впадина)
-      const zPer = zEye + 0;
+      const zPer = zEye + -1;
       const zPerU = zPer / ball.sz(zPer);
       const yPerU = -Math.sqrt(Math.max(0, 1 - zPerU * zPerU));
       const pPer = surf(stretch(0, yPerU, zPerU));
