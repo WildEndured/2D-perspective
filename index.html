@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Голова Лумиса: 3D</title>
+  <title>Голова Лумиса: 3D Профиль</title>
   <style>
     :root {
       --bg: #1e1e2f;
@@ -32,7 +32,7 @@
       flex-shrink: 0;
     }
     header h1 { margin: 0; font-size: 1.1rem; font-weight: 600; letter-spacing: 0.5px; }
-    
+
     .main-layout {
       display: flex;
       flex: 1;
@@ -48,7 +48,7 @@
       background: radial-gradient(circle at center, #252538, #1a1a2e);
       position: relative;
     }
-    
+
     .main-view {
       background: rgba(0,0,0,0.2);
       border: 1px solid var(--border);
@@ -67,7 +67,6 @@
       height: auto;
     }
 
-    /* Оверлей для drag&drop */
     .drop-overlay {
       position: absolute;
       inset: 0;
@@ -185,7 +184,6 @@
       border-bottom: 1px dashed var(--border);
     }
 
-    /* Секция подложки */
     .bg-file-row {
       display: flex;
       gap: 0.5rem;
@@ -214,11 +212,11 @@
 
     @media (max-width: 800px) {
       .main-layout { flex-direction: column; }
-      .controls-panel { 
-        width: 100%; 
-        border-left: none; 
-        border-top: 1px solid var(--border); 
-        max-height: 45vh; 
+      .controls-panel {
+        width: 100%;
+        border-left: none;
+        border-top: 1px solid var(--border);
+        max-height: 45vh;
       }
       .canvas-area { padding: 1rem; }
     }
@@ -227,7 +225,7 @@
 <body>
 
   <header>
-    <h1>🧠 Голова Лумиса</h1>
+    <h1>🧠 Голова Лумиса: Профиль</h1>
     <button class="btn btn-primary" id="downloadSvgBtn" style="flex: 0 0 auto; padding: 0.5rem 1rem;">Скачать SVG</button>
   </header>
 
@@ -236,12 +234,10 @@
       <div class="drop-overlay">Отпустите файл для загрузки</div>
       <div class="main-view">
         <svg id="svg-main" width="500" height="500" viewBox="-300 -300 600 600">
-          <!-- Слой подложки (ПОД каркасом) -->
           <g id="bgLayer">
-            <image id="bgImage" href="" x="-300" y="-300" width="600" height="600" 
+            <image id="bgImage" href="" x="-300" y="-300" width="600" height="600"
                    preserveAspectRatio="xMidYMid meet" style="display: none;" />
           </g>
-          <!-- Слой каркаса -->
           <g id="layer-main"></g>
         </svg>
       </div>
@@ -275,6 +271,16 @@
         <p class="bg-hint">💡 Также можно перетащить изображение на холст или вставить через Ctrl+V</p>
       </div>
 
+      <!-- БЫСТРЫЙ ПРОСМОТР -->
+      <div class="panel-section">
+        <div class="panel-title">Быстрый ракурс</div>
+        <div class="view-presets" style="grid-template-columns: repeat(3, 1fr);">
+          <button class="btn" onclick="setViewAngle(0, 0, 0)">Анфас</button>
+          <button class="btn" onclick="setViewAngle(0, -90, 0)">Профиль</button>
+          <button class="btn" onclick="setViewAngle(0, -45, 0)">3/4</button>
+        </div>
+      </div>
+
       <div class="panel-section">
         <div class="panel-title">Пресеты формы</div>
         <div class="view-presets">
@@ -292,8 +298,8 @@
           <input type="range" id="ax" min="0" max="360" value="0">
         </div>
         <div class="control-group">
-          <label>β (вокруг Y, поворот): <span class="value-display" id="val-ay">0°</span></label>
-          <input type="range" id="ay" min="0" max="360" value="0">
+          <label>β (вокруг Y, поворот): <span class="value-display" id="val-ay">-90°</span></label>
+          <input type="range" id="ay" min="0" max="360" value="270">
         </div>
         <div class="control-group">
           <label>γ (вокруг Z, наклон): <span class="value-display" id="val-az">0°</span></label>
@@ -443,7 +449,7 @@
           for (let i = 0; i < 128; i++) pts.push(at((i / 128) * Math.PI * 2));
           return [{ pts, closed: true }];
         }
-        const t0 = Math.acos(cut / half);
+        const t0 = Math.acos(Math.min(1, Math.max(-1, cut / half)));
         const arc = (a, b) => {
           const n = Math.max(8, Math.round((128 * (b - a)) / (Math.PI * 2)));
           const pts = [];
@@ -453,7 +459,7 @@
         return [arc(-Math.PI + t0, -t0), arc(t0, Math.PI - t0)];
       };
 
-      // ① Основной круг
+      // ① Основной круг (сфера)
       const pts1 = [];
       for (let i = 0; i < 128; i++) {
         const t = (i / 128) * Math.PI * 2;
@@ -461,7 +467,7 @@
       }
       add('1', 'red', pts1, true);
 
-      // ②, ④, ⑤ Кольца
+      // ②, ④, ⑤ Горизонтальные кольца
       for (const [id, color, z] of [['2', 'red', zEye], ['4', 'blue', zHair], ['5', 'blue', zNose]]) {
         const parts = ring(z);
         for (const part of parts) add(id, color, part.pts, part.closed);
@@ -483,7 +489,7 @@
       const B = [s.jaw_x, A[1] - s.jaw_len * Math.sin(tilt), A[2] - s.jaw_len * Math.cos(tilt)];
       const Cf = [s.chin_w, -s.chin_front, zChin];
       const k = s.chin_round;
-      
+
       const jaw = rounded([
         { p: A }, { p: B, k: 0 }, { p: Cf, k },
         { p: mirror(Cf), k }, { p: mirror(B), k: 0 }, { p: mirror(A) },
@@ -503,57 +509,67 @@
       const eyeEdge = [xPlane, -Math.sqrt(Math.max(0, r0 * r0 - zEyeU * zEyeU)), zEye];
       add('8', 'blue', [CfR, eyeEdge]);
       add('8', 'blue', [CfL, mirror(eyeEdge)]);
- 
-// ⑥ Центральная вертикаль (профиль по x=0)
-// Верхняя точка — на макушке/лобной части сферы
-const zTopProfile = zHair;                    // уровень линии волос
-const zTopU = zTopProfile / ball.sz(zTopProfile);
-const yTopU = -Math.sqrt(Math.max(0, 1 - zTopU * zTopU));
-const pTop = surf(stretch(0, yTopU, zTopU));  // лоб на поверхности
 
-// Переносица — на поверхности, чуть ниже глаз
-const zPer = zEye + 0.08;
-const zPerU = zPer / ball.sz(zPer);
-const yPerU = -Math.sqrt(Math.max(0, 1 - zPerU * zPerU));
-const pPer = surf(stretch(0, yPerU, zPerU));
-
-// Кончик носа — выступает вперёд (y более отрицательный)
-const pNose = [0, -1.15 * r0, zNose];
-
-// Основание носа (под носом, чуть назад к лицу)
-const pNoseBase = [0, -0.95 * r0, zNose - 0.18 * r0];
-
-// Губы
-const pLip = [0, -1.05 * r0, zNose - 0.45 * r0];
-
-// Подбородок
-const pChin = [0, -s.chin_front * r0, zChin];
-
-// Собираем и скругляем линию
-const center = rounded(
-  [
-    { p: pTop },
-    { p: pPer },
-    { p: pNose,      k: 0.4 },
-    { p: pNoseBase,  k: 0.3 },
-    { p: pLip,       k: 0.3 },
-    { p: pChin,      k: 0.3 },
-  ],
-  0.04
-);
-add('6', 'red', center.pts);
+      // ============================================================
+      // ⑥ ЦЕНТРАЛЬНАЯ ВЕРТИКАЛЬ (ПРОФИЛЬ ЛИЦА)
+      // Строго по оси X=0. Создает S-образную форму как на референсе.
+      // ============================================================
       
+      // Точка на лбу
+      const zLob = zHair * 0.9;
+      const zLobU = zLob / ball.sz(zLob);
+      const yLobU = -Math.sqrt(Math.max(0, 1 - zLobU * zLobU));
+      const pLob = surf(stretch(0, yLobU, zLobU));
+
+      // Переносица (впадина)
+      const zPer = zEye + 0.08;
+      const zPerU = zPer / ball.sz(zPer);
+      const yPerU = -Math.sqrt(Math.max(0, 1 - zPerU * zPerU));
+      const pPer = surf(stretch(0, yPerU, zPerU));
+
+      // Кончик носа (сильно вперед)
+      const pNose = [0, -1.3 * r0, zNose - 0.05 * r0];
+      
+      // Под носом (впадина назад)
+      const pUnderNose = [0, -0.85 * r0, zNose - 0.25 * r0];
+      
+      // Губы (чуть вперед)
+      const pLips = [0, -1.0 * r0, zNose - 0.4 * r0];
+      
+      // Складка под нижней губой
+      const pUnderLips = [0, -0.85 * r0, zNose - 0.55 * r0];
+
+      // Подбородок
+      const pChin = [0, -s.chin_front * r0, zChin];
+
+      const centerProfile = rounded(
+        [
+          { p: pLob },
+          { p: pPer,       k: 0.8 }, // сильный излом для переносицы
+          { p: pNose,      k: 0.6 }, // скругление носа
+          { p: pUnderNose, k: 0.8 }, // впадина под носом
+          { p: pLips,      k: 0.5 }, // губы
+          { p: pUnderLips, k: 0.7 }, // впадина под губами
+          { p: pChin,      k: 0.4 }
+        ],
+        0.015
+      );
+      add('6', 'red', centerProfile.pts);
+
+      return { lines };
+    }
+
     // ==========================================
     // 3. РЕНДЕРИНГ В SVG
     // ==========================================
     const NS = 'http://www.w3.org/2000/svg';
-    const F = 600; 
-    const LOOMIS_SCALE = 160; 
+    const F = 600;
+    const LOOMIS_SCALE = 160;
 
     function mapLoomisTo3D(p) {
       return [
-        p[0] * LOOMIS_SCALE, 
-        -p[2] * LOOMIS_SCALE, 
+        p[0] * LOOMIS_SCALE,
+        -p[2] * LOOMIS_SCALE,
         p[1] * LOOMIS_SCALE
       ];
     }
@@ -570,7 +586,8 @@ add('6', 'red', center.pts);
 
       head.lines.forEach(line => {
         const color = COLORS[line.color] || '#fff';
-        const width = line.id === '1' || line.id === '7' ? 2.5 : 1.5;
+        // Делаем линию 6 (профиль) такой же жирной, как основной круг
+        const width = (line.id === '1' || line.id === '7' || line.id === '6') ? 2.5 : 1.5;
         const dash = line.id === '3' ? '4 4' : '';
 
         const pts3d = line.pts.map(p => transformPoint(mapLoomisTo3D(p), ax, ay, az));
@@ -628,12 +645,11 @@ add('6', 'red', center.pts);
       }
       bgImage.style.display = 'block';
       bgImage.setAttribute('opacity', bgState.opacity);
-      
-      // Размер базового изображения 600x600, масштабируем относительно центра
+
       const size = 600 * bgState.scale;
       const x = -size / 2 + bgState.x;
       const y = -size / 2 + bgState.y;
-      
+
       bgImage.setAttribute('x', x);
       bgImage.setAttribute('y', y);
       bgImage.setAttribute('width', size);
@@ -665,8 +681,7 @@ add('6', 'red', center.pts);
       bgFileName.textContent = 'Нет файла';
       bgFileName.classList.remove('has-file');
       bgFileInput.value = '';
-      
-      // Сброс ползунков
+
       document.getElementById('bgOpacity').value = 0.5; bgState.opacity = 0.5;
       document.getElementById('bgScale').value = 1.0; bgState.scale = 1.0;
       document.getElementById('bgX').value = 0; bgState.x = 0;
@@ -677,17 +692,14 @@ add('6', 'red', center.pts);
       document.getElementById('val-bgY').textContent = '0';
     }
 
-    // Кнопка выбора файла
     document.getElementById('bgPickBtn').addEventListener('click', () => bgFileInput.click());
     bgFileInput.addEventListener('change', (e) => {
       const file = e.target.files?.[0];
       if (file) loadBgFromFile(file);
     });
 
-    // Кнопка удаления
     document.getElementById('bgRemoveBtn').addEventListener('click', removeBg);
 
-    // Ползунки подложки
     const bgSliders = [
       { id: 'bgOpacity', key: 'opacity', fmt: (v) => v.toFixed(2) },
       { id: 'bgScale',   key: 'scale',   fmt: (v) => v.toFixed(2) },
@@ -703,7 +715,6 @@ add('6', 'red', center.pts);
       });
     });
 
-    // Drag & Drop
     let dragCounter = 0;
     canvasArea.addEventListener('dragenter', (e) => {
       e.preventDefault();
@@ -731,7 +742,6 @@ add('6', 'red', center.pts);
       if (file) loadBgFromFile(file);
     });
 
-    // Вставка из буфера обмена (Ctrl+V)
     document.addEventListener('paste', (e) => {
       const items = e.clipboardData?.items;
       if (!items) return;
@@ -751,7 +761,7 @@ add('6', 'red', center.pts);
     function buildControls() {
       const container = document.getElementById('head-controls');
       container.innerHTML = '';
-      
+
       let currentGroup = '';
       SHAPE_PARAMS.forEach(p => {
         if (p.group !== currentGroup) {
@@ -764,16 +774,16 @@ add('6', 'red', center.pts);
 
         const group = document.createElement('div');
         group.className = 'control-group';
-        
+
         const label = document.createElement('label');
         const fmt = p.unit ? `${Math.round(headParams[p.key])}${p.unit}` : headParams[p.key].toFixed(2);
         label.innerHTML = `${p.label}: <span class="value-display" id="val-${p.key}">${fmt}</span>`;
-        
+
         const input = document.createElement('input');
         input.type = 'range';
         input.min = p.min; input.max = p.max; input.step = p.step;
         input.value = headParams[p.key];
-        
+
         input.addEventListener('input', (e) => {
           headParams[p.key] = parseFloat(e.target.value);
           const v = headParams[p.key];
@@ -781,7 +791,7 @@ add('6', 'red', center.pts);
           document.querySelectorAll('.view-presets .btn').forEach(b => b.classList.remove('active'));
           render();
         });
-        
+
         group.appendChild(label);
         group.appendChild(input);
         container.appendChild(group);
@@ -795,25 +805,32 @@ add('6', 'red', center.pts);
       });
     });
 
+    // Установка ракурса
+    window.setViewAngle = function(ax, ay, az) {
+      document.getElementById('ax').value = ax;
+      document.getElementById('val-ax').textContent = ax + '°';
+      
+      const ayVal = ay < 0 ? ay + 360 : ay; // Переводим -90 в 270 для ползунка
+      document.getElementById('ay').value = ayVal;
+      document.getElementById('val-ay').textContent = ay + '°';
+      
+      document.getElementById('az').value = az;
+      document.getElementById('val-az').textContent = az + '°';
+      render();
+    };
+
     window.setPreset = function(name) {
       const preset = PRESETS[name];
       if (!preset) return;
       headParams = { ...defaultShape(), ...preset };
       buildControls();
       document.querySelectorAll('.view-presets .btn').forEach(b => b.classList.remove('active'));
-      event.target.classList.add('active');
-      if (name === 'standard') { 
-        document.getElementById('ay').value = 0; 
-        document.getElementById('val-ay').textContent = '0°'; 
-      }
+      if (event && event.target) event.target.classList.add('active');
       render();
     };
 
     document.getElementById('resetRotBtn').addEventListener('click', () => {
-      document.getElementById('ax').value = 0; document.getElementById('val-ax').textContent = '0°';
-      document.getElementById('ay').value = 0; document.getElementById('val-ay').textContent = '0°';
-      document.getElementById('az').value = 0; document.getElementById('val-az').textContent = '0°';
-      render();
+      setViewAngle(0, 0, 0);
     });
 
     document.getElementById('resetHeadBtn').addEventListener('click', () => {
@@ -840,7 +857,9 @@ add('6', 'red', center.pts);
     });
 
     buildControls();
-    render();
+    
+    // По умолчанию ставим профиль (как на референсе)
+    setViewAngle(0, -90, 0);
   </script>
 </body>
 </html>
