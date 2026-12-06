@@ -503,23 +503,46 @@
       const eyeEdge = [xPlane, -Math.sqrt(Math.max(0, r0 * r0 - zEyeU * zEyeU)), zEye];
       add('8', 'blue', [CfR, eyeEdge]);
       add('8', 'blue', [CfL, mirror(eyeEdge)]);
+ 
+// ⑥ Центральная вертикаль (профиль по x=0)
+// Верхняя точка — на макушке/лобной части сферы
+const zTopProfile = zHair;                    // уровень линии волос
+const zTopU = zTopProfile / ball.sz(zTopProfile);
+const yTopU = -Math.sqrt(Math.max(0, 1 - zTopU * zTopU));
+const pTop = surf(stretch(0, yTopU, zTopU));  // лоб на поверхности
 
-      // ⑥ Центральная вертикаль с 5 анатомическими точками
-      const zBrow = zEye + 0.12;
-      const zBrowU = zBrow / ball.sz(zBrow);
-      const browLine = surf(stretch(0, 0, 6)) //xyz
+// Переносица — на поверхности, чуть ниже глаз
+const zPer = zEye + 0.08;
+const zPerU = zPer / ball.sz(zPer);
+const yPerU = -Math.sqrt(Math.max(0, 1 - zPerU * zPerU));
+const pPer = surf(stretch(0, yPerU, zPerU));
 
-      const front = surf(stretch(0, -1, -0.75));
+// Кончик носа — выступает вперёд (y более отрицательный)
+const pNose = [0, -1.15 * r0, zNose];
 
-      const noseTip = surf(stretch(0, -1.2, -0.85));
+// Основание носа (под носом, чуть назад к лицу)
+const pNoseBase = [0, -0.95 * r0, zNose - 0.18 * r0];
 
-      const chinMid = [0, -s.chin_front, zChin];
+// Губы
+const pLip = [0, -1.05 * r0, zNose - 0.45 * r0];
 
-      add('6', 'red', [browLine, front, noseTip, chinMid]);
+// Подбородок
+const pChin = [0, -s.chin_front * r0, zChin];
 
-      return { lines };
-    }
-
+// Собираем и скругляем линию
+const center = rounded(
+  [
+    { p: pTop },
+    { p: pPer },
+    { p: pNose,      k: 0.4 },
+    { p: pNoseBase,  k: 0.3 },
+    { p: pLip,       k: 0.3 },
+    { p: pChin,      k: 0.3 },
+  ],
+  0.04
+);
+add('6', 'red', center.pts);
+      
     // ==========================================
     // 3. РЕНДЕРИНГ В SVG
     // ==========================================
