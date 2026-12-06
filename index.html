@@ -293,8 +293,8 @@
         <div class="panel-title">Быстрый ракурс</div>
         <div class="view-presets" style="grid-template-columns: repeat(3, 1fr);">
           <button class="btn" onclick="setViewAngle(0, 0, 0)">Анфас</button>
-          <button class="btn" onclick="setViewAngle(0, -90, 0)">Профиль</button>
-          <button class="btn" onclick="setViewAngle(0, -45, 0)">3/4</button>
+          <button class="btn" onclick="setViewAngle(0, -90, 0, -270)">Профиль</button>
+          <button class="btn" onclick="setViewAngle(0, -45, 0, -135)">3/4</button>
         </div>
       </div>
 
@@ -384,7 +384,7 @@
       { key: 'eye',        label: '② Уровень глаз',          min: -0.9, max: 0.9,  step: 0.01, def: 0.0,  group: 'Лицо' },
       { key: 'forehead',   label: '④ Линия волос',           min: 0.3,  max: 1.4,  step: 0.01, def: 1.0,  group: 'Лицо' },
       
-      // 🆕 Ползунки для Носа (pNose):
+      // Ползунки для Носа (pNose):
       { key: 'nose_front', label: 'Нос: выступ',             min: -2.5, max: -0.5, step: 0.01, def: -1.7, group: 'Лицо' },
       { key: 'nose_z',     label: 'Нос: высота',             min: -1.0, max: 0.5,  step: 0.01, def: -0.3, group: 'Лицо' },
 
@@ -875,21 +875,42 @@
       });
     }
 
+    // Переменная для хранения последнего нажатого ракурса
+    let lastViewPreset = null;
+
     ['ax', 'ay', 'az'].forEach(id => {
       document.getElementById(id).addEventListener('input', (e) => {
         document.getElementById(`val-${id}`).textContent = e.target.value + '°';
+        // Сбрасываем запомненный пресет при ручном вращении
+        if (id === 'ay') lastViewPreset = null;
         render();
       });
     });
 
-    // Установка ракурса
-    window.setViewAngle = function(ax, ay, az) {
+    // Установка ракурса с поддержкой переключения лево/право
+    window.setViewAngle = function(ax, ay, az, ayAlt = null) {
+      if (ayAlt !== null) {
+        if (lastViewPreset === ay) {
+          ay = ayAlt;
+          lastViewPreset = ayAlt;
+        } else {
+          lastViewPreset = ay;
+        }
+      } else {
+        lastViewPreset = null;
+      }
+
       document.getElementById('ax').value = ax;
       document.getElementById('val-ax').textContent = ax + '°';
       
-      const ayVal = ay < 0 ? ay + 360 : ay;
+      let ayVal = ay % 360;
+      if (ayVal < 0) ayVal += 360;
       document.getElementById('ay').value = ayVal;
-      document.getElementById('val-ay').textContent = ay + '°';
+      
+      let displayAy = ay;
+      while (displayAy > 180) displayAy -= 360;
+      while (displayAy <= -180) displayAy += 360;
+      document.getElementById('val-ay').textContent = displayAy + '°';
       
       document.getElementById('az').value = az;
       document.getElementById('val-az').textContent = az + '°';
@@ -907,6 +928,7 @@
     };
 
     document.getElementById('resetRotBtn').addEventListener('click', () => {
+      lastViewPreset = null;
       setViewAngle(0, 0, 0);
     });
 
