@@ -46,6 +46,7 @@
       align-items: center;
       padding: 2rem;
       background: radial-gradient(circle at center, #252538, #1a1a2e);
+      position: relative;
     }
     
     .main-view {
@@ -57,12 +58,33 @@
       justify-content: center;
       align-items: center;
       box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+      position: relative;
     }
 
     svg {
       display: block;
       max-width: 100%;
       height: auto;
+    }
+
+    /* Оверлей для drag&drop */
+    .drop-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(110, 168, 255, 0.15);
+      border: 3px dashed var(--accent);
+      border-radius: 16px;
+      display: none;
+      justify-content: center;
+      align-items: center;
+      font-size: 1.2rem;
+      font-weight: 600;
+      color: var(--accent);
+      pointer-events: none;
+      z-index: 10;
+    }
+    .canvas-area.dragging .drop-overlay {
+      display: flex;
     }
 
     .controls-panel {
@@ -132,6 +154,12 @@
     .btn:hover { background-color: rgba(255,255,255,0.15); }
     .btn-primary { background-color: var(--accent); color: #fff; border: none; }
     .btn-primary:hover { background-color: #5a92e0; }
+    .btn-danger {
+      background-color: rgba(239, 68, 68, 0.15);
+      color: #f87171;
+      border-color: rgba(239, 68, 68, 0.3);
+    }
+    .btn-danger:hover { background-color: rgba(239, 68, 68, 0.25); }
 
     .view-presets {
       display: grid;
@@ -157,6 +185,33 @@
       border-bottom: 1px dashed var(--border);
     }
 
+    /* Секция подложки */
+    .bg-file-row {
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+      margin-bottom: 0.75rem;
+    }
+    .bg-file-name {
+      flex: 1;
+      font-size: 0.75rem;
+      color: #94a3b8;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-style: italic;
+    }
+    .bg-file-name.has-file {
+      color: var(--accent);
+      font-style: normal;
+    }
+    .bg-hint {
+      font-size: 0.7rem;
+      color: #64748b;
+      margin: 0.5rem 0 0 0;
+      line-height: 1.4;
+    }
+
     @media (max-width: 800px) {
       .main-layout { flex-direction: column; }
       .controls-panel { 
@@ -177,15 +232,49 @@
   </header>
 
   <div class="main-layout">
-    <div class="canvas-area">
+    <div class="canvas-area" id="canvasArea">
+      <div class="drop-overlay">Отпустите файл для загрузки</div>
       <div class="main-view">
         <svg id="svg-main" width="500" height="500" viewBox="-300 -300 600 600">
+          <!-- Слой подложки (ПОД каркасом) -->
+          <g id="bgLayer">
+            <image id="bgImage" href="" x="-300" y="-300" width="600" height="600" 
+                   preserveAspectRatio="xMidYMid meet" style="display: none;" />
+          </g>
+          <!-- Слой каркаса -->
           <g id="layer-main"></g>
         </svg>
       </div>
     </div>
 
     <div class="controls-panel">
+      <div class="panel-section">
+        <div class="panel-title">🖼️ Подложка</div>
+        <div class="bg-file-row">
+          <button class="btn" id="bgPickBtn">Выбрать файл</button>
+          <span class="bg-file-name" id="bgFileName">Нет файла</span>
+          <button class="btn btn-danger" id="bgRemoveBtn" style="flex: 0 0 auto; padding: 0.4rem 0.7rem;" title="Удалить">×</button>
+          <input type="file" id="bgFileInput" accept="image/*" hidden>
+        </div>
+        <div class="control-group">
+          <label>Прозрачность: <span class="value-display" id="val-bgOpacity">0.50</span></label>
+          <input type="range" id="bgOpacity" min="0" max="1" step="0.05" value="0.5">
+        </div>
+        <div class="control-group">
+          <label>Масштаб: <span class="value-display" id="val-bgScale">1.00</span></label>
+          <input type="range" id="bgScale" min="0.2" max="3.0" step="0.05" value="1.0">
+        </div>
+        <div class="control-group">
+          <label>Смещение X: <span class="value-display" id="val-bgX">0</span></label>
+          <input type="range" id="bgX" min="-300" max="300" step="1" value="0">
+        </div>
+        <div class="control-group">
+          <label>Смещение Y: <span class="value-display" id="val-bgY">0</span></label>
+          <input type="range" id="bgY" min="-300" max="300" step="1" value="0">
+        </div>
+        <p class="bg-hint">💡 Также можно перетащить изображение на холст или вставить через Ctrl+V</p>
+      </div>
+
       <div class="panel-section">
         <div class="panel-title">Пресеты формы</div>
         <div class="view-presets">
@@ -416,24 +505,18 @@
       add('8', 'blue', [CfL, mirror(eyeEdge)]);
 
       // ⑥ Центральная вертикаль с 5 анатомическими точками
-      // Точка 1: Макушка (верх сферы)
       const topHead = surf(stretch(0, -Math.sqrt(Math.max(0, 1 - 1*1)), 1));
 
-      // Точка 2: Переносица (чуть выше уровня глаз, на поверхности лба)
-      const zBrow = zEye + 0.12;  // на 0.12 выше уровня глаз
+      const zBrow = zEye + 0.12;
       const zBrowU = zBrow / ball.sz(zBrow);
       const browLine = surf(stretch(0, -Math.sqrt(Math.max(0, 1 - zBrowU * zBrowU)), zBrowU));
 
-      // Точка 3: Уровень глаз (середина лба)
       const front = surf(stretch(0, -Math.sqrt(Math.max(0, 1 - zEyeU * zEyeU)), zEyeU));
 
-      // Точка 4: Кончик носа (на глубине -r0, на экваторе)
-      const noseTip = surf(stretch(0, -1, -0.5));
+      const noseTip = surf(stretch(0, -1, 0));
 
-      // Точка 5: Подбородок
       const chinMid = [0, -s.chin_front, zChin];
 
-      // Собираем линию из 5 точек
       add('6', 'red', [topHead, browLine, front, noseTip, chinMid]);
 
       return { lines };
@@ -501,7 +584,148 @@
     }
 
     // ==========================================
-    // 4. УПРАВЛЕНИЕ ИНТЕРФЕЙСОМ
+    // 4. ПОДЛОЖКА (BACKGROUND IMAGE)
+    // ==========================================
+    const bgState = {
+      src: null,
+      name: null,
+      opacity: 0.5,
+      scale: 1.0,
+      x: 0,
+      y: 0
+    };
+
+    const bgImage = document.getElementById('bgImage');
+    const bgFileInput = document.getElementById('bgFileInput');
+    const bgFileName = document.getElementById('bgFileName');
+    const canvasArea = document.getElementById('canvasArea');
+
+    function updateBgTransform() {
+      if (!bgState.src) {
+        bgImage.style.display = 'none';
+        return;
+      }
+      bgImage.style.display = 'block';
+      bgImage.setAttribute('opacity', bgState.opacity);
+      
+      // Размер базового изображения 600x600, масштабируем относительно центра
+      const size = 600 * bgState.scale;
+      const x = -size / 2 + bgState.x;
+      const y = -size / 2 + bgState.y;
+      
+      bgImage.setAttribute('x', x);
+      bgImage.setAttribute('y', y);
+      bgImage.setAttribute('width', size);
+      bgImage.setAttribute('height', size);
+    }
+
+    function loadBgFromFile(file) {
+      if (!file || !file.type.startsWith('image/')) {
+        alert('Пожалуйста, выберите файл изображения');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        bgState.src = e.target.result;
+        bgState.name = file.name;
+        bgImage.setAttribute('href', bgState.src);
+        bgFileName.textContent = file.name;
+        bgFileName.classList.add('has-file');
+        updateBgTransform();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function removeBg() {
+      bgState.src = null;
+      bgState.name = null;
+      bgImage.setAttribute('href', '');
+      bgImage.style.display = 'none';
+      bgFileName.textContent = 'Нет файла';
+      bgFileName.classList.remove('has-file');
+      bgFileInput.value = '';
+      
+      // Сброс ползунков
+      document.getElementById('bgOpacity').value = 0.5; bgState.opacity = 0.5;
+      document.getElementById('bgScale').value = 1.0; bgState.scale = 1.0;
+      document.getElementById('bgX').value = 0; bgState.x = 0;
+      document.getElementById('bgY').value = 0; bgState.y = 0;
+      document.getElementById('val-bgOpacity').textContent = '0.50';
+      document.getElementById('val-bgScale').textContent = '1.00';
+      document.getElementById('val-bgX').textContent = '0';
+      document.getElementById('val-bgY').textContent = '0';
+    }
+
+    // Кнопка выбора файла
+    document.getElementById('bgPickBtn').addEventListener('click', () => bgFileInput.click());
+    bgFileInput.addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (file) loadBgFromFile(file);
+    });
+
+    // Кнопка удаления
+    document.getElementById('bgRemoveBtn').addEventListener('click', removeBg);
+
+    // Ползунки подложки
+    const bgSliders = [
+      { id: 'bgOpacity', key: 'opacity', fmt: (v) => v.toFixed(2) },
+      { id: 'bgScale',   key: 'scale',   fmt: (v) => v.toFixed(2) },
+      { id: 'bgX',       key: 'x',       fmt: (v) => Math.round(v) },
+      { id: 'bgY',       key: 'y',       fmt: (v) => Math.round(v) },
+    ];
+    bgSliders.forEach(({ id, key, fmt }) => {
+      document.getElementById(id).addEventListener('input', (e) => {
+        const v = parseFloat(e.target.value);
+        bgState[key] = v;
+        document.getElementById(`val-${id}`).textContent = fmt(v);
+        updateBgTransform();
+      });
+    });
+
+    // Drag & Drop
+    let dragCounter = 0;
+    canvasArea.addEventListener('dragenter', (e) => {
+      e.preventDefault();
+      if (e.dataTransfer.types.includes('Files')) {
+        dragCounter++;
+        canvasArea.classList.add('dragging');
+      }
+    });
+    canvasArea.addEventListener('dragleave', (e) => {
+      e.preventDefault();
+      dragCounter--;
+      if (dragCounter <= 0) {
+        dragCounter = 0;
+        canvasArea.classList.remove('dragging');
+      }
+    });
+    canvasArea.addEventListener('dragover', (e) => {
+      e.preventDefault();
+    });
+    canvasArea.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dragCounter = 0;
+      canvasArea.classList.remove('dragging');
+      const file = e.dataTransfer.files?.[0];
+      if (file) loadBgFromFile(file);
+    });
+
+    // Вставка из буфера обмена (Ctrl+V)
+    document.addEventListener('paste', (e) => {
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      for (const item of items) {
+        if (item.type.startsWith('image/')) {
+          e.preventDefault();
+          const file = item.getAsFile();
+          if (file) loadBgFromFile(file);
+          break;
+        }
+      }
+    });
+
+    // ==========================================
+    // 5. УПРАВЛЕНИЕ ИНТЕРФЕЙСОМ
     // ==========================================
     function buildControls() {
       const container = document.getElementById('head-controls');
@@ -581,6 +805,9 @@
       const mainSvg = document.getElementById('svg-main').cloneNode(true);
       const serializer = new XMLSerializer();
       let source = serializer.serializeToString(mainSvg);
+      if (!source.match(/^<svg[^>]+xmlns="http\:\/\/www\.w3\.org\/2000\/svg"/)) {
+        source = source.replace(/^<svg/, '<svg xmlns="http://www.w3.org/2000/svg"');
+      }
       source = '<?xml version="1.0" standalone="no"?>\r\n' + source;
       const url = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(source);
       const link = document.createElement("a");
