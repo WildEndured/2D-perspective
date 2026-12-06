@@ -600,7 +600,6 @@
         return surf(stretch(xLocal, yUnit, zu));
       };
 
-      // Кривая Безье в ЛОКАЛЬНЫХ координатах (u, v)
       const curveLocal = (u0, v0, u1, v1, uCtrl, vCtrl, steps = 24) => {
         const pts = [];
         for (let i = 0; i <= steps; i++) {
@@ -613,10 +612,8 @@
         return pts;
       };
 
-      // Прямая линия в локальных координатах
       const lineLocal = (u0, v0, u1, v1) => [[u0, v0], [u1, v1]];
 
-      // Сетка 3×2 (для отладки)
       const buildGrid = (sideSign) => {
         const COLS = 3, ROWS = 2;
         add('10', 'green', [
@@ -644,40 +641,39 @@
       // 1. Нижнее веко: (0,0) → (W,0) — ПРЯМАЯ
       leftSegments.push(lineLocal(0, 0, W, 0));
 
-      // 2. Правый край: (W,0) → (W,H/2) — КРИВАЯ, выпуклая наружу (вправо)
+      // 2. Внешний уголок: (W,0) → (W,H/2) — кривая, вогнутая внутрь
       leftSegments.push(curveLocal(
         W, 0,
         W, H/2,
-        W + H*0.25, H/4
+        W * 0.85, H/4
       ));
 
-      // 3. Верхнее веко 1: (W,H/2) → (W/3,H) — КРИВАЯ, выпуклая вверх
+      // 3. Верхнее веко 1: (W,H/2) → (W/3,H) — кривая, выпуклая вверх
       leftSegments.push(curveLocal(
         W, H/2,
         W/3, H,
-        (W + W/3)/2, H + H*0.3
+        (W + W/3)/2, H * 0.95
       ));
 
-      // 4. Верхнее веко 2: (W/3,H) → (0,H/2) — КРИВАЯ, выпуклая вверх-влево
+      // 4. Верхнее веко 2: (W/3,H) → (0,H/2) — кривая, вогнутая внутрь
       leftSegments.push(curveLocal(
         W/3, H,
         0, H/2,
-        W/6, H + H*0.2
+        W * 0.15, H * 0.95
       ));
 
-      // Преобразуем локальные сегменты в 3D (для левого глаза, sideSign = -1)
+      // Левая сторона: sideSign = -1
       leftSegments.forEach(seg => {
         const pts3d = seg.map(([u, v]) => localTo3D(u, v, -1));
         add('11', 'red', pts3d);
       });
 
-      // Правый глаз = зеркало левого по X (порядок точек в сегменте реверсим, чтобы кривизна отражалась правильно)
+      // Правая сторона: зеркало. Порядок точек реверсим для правильной кривизны
       leftSegments.forEach(seg => {
         const mirrored = seg.map(([u, v]) => localTo3D(u, v, +1)).reverse();
         add('11', 'red', mirrored);
       });
 
-      // Сетка
       buildGrid(+1);
       buildGrid(-1);
 
