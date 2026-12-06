@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Голова Лумиса: 3D Профиль</title>
+  <title>Голова Лумиса: 3D</title>
   <style>
     :root {
       --bg: #1e1e2f;
@@ -257,8 +257,6 @@
       { key: 'r0',         label: '③ Размер круга',          min: 0.3,  max: 0.95, step: 0.01, def: 0.68, group: 'Голова (сфера)' },
       { key: 'eye',        label: '② Уровень глаз',          min: -0.9, max: 0.9,  step: 0.01, def: 0.0,  group: 'Лицо' },
       { key: 'forehead',   label: '④ Линия волос',           min: 0.3,  max: 1.4,  step: 0.01, def: 1.0,  group: 'Лицо' },
-      { key: 'nose_len',   label: '⑤ Длина носа',            min: 0.8,  max: 1.5,  step: 0.01, def: 1.1,  group: 'Лицо' },
-      { key: 'nose_z',     label: '⑤ Выступ носа (вперед)',  min: 0.0,  max: 0.5,  step: 0.01, def: 0.15, group: 'Лицо' },
       { key: 'jaw_start',  label: 'Ⓐ Начало челюсти',        min: -60,  max: 60,   step: 1,    def: 0,    group: 'Челюсть', unit: '°' },
       { key: 'jaw_len',    label: '⑦ Длина челюсти',         min: 0,    max: 1.2,  step: 0.01, def: 0.4,  group: 'Челюсть' },
       { key: 'jaw_tilt',   label: '⑦ Наклон челюсти',        min: -40,  max: 70,   step: 1,    def: 10,   group: 'Челюсть', unit: '°' },
@@ -270,10 +268,10 @@
     ];
 
     const PRESETS = {
-      standard: { r0: 0.68, eye: 0.0,   jaw_len: 0.40, jaw_x: 0.62, chin_len: 1.0,  chin_w: 0.22, nose_len: 1.1, nose_z: 0.15 },
-      youth:    { r0: 0.70, eye: -0.1,  jaw_len: 0.45, jaw_x: 0.60, chin_len: 1.05, chin_w: 0.18, nose_len: 1.15, nose_z: 0.18 },
-      girl:     { r0: 0.64, eye: -0.35, jaw_len: 0.30, jaw_x: 0.55, chin_len: 0.85, chin_w: 0.16, nose_len: 1.0, nose_z: 0.12 },
-      child:    { r0: 0.58, eye: -0.6,  jaw_len: 0.20, jaw_x: 0.60, chin_len: 0.65, chin_w: 0.25, nose_len: 0.9, nose_z: 0.08 },
+      standard: { r0: 0.68, eye: 0.0,   jaw_len: 0.40, jaw_x: 0.62, chin_len: 1.0,  chin_w: 0.22 },
+      youth:    { r0: 0.70, eye: -0.1,  jaw_len: 0.45, jaw_x: 0.60, chin_len: 1.05, chin_w: 0.18 },
+      girl:     { r0: 0.64, eye: -0.35, jaw_len: 0.30, jaw_x: 0.55, chin_len: 0.85, chin_w: 0.16 },
+      child:    { r0: 0.58, eye: -0.6,  jaw_len: 0.20, jaw_x: 0.60, chin_len: 0.65, chin_w: 0.25 },
     };
 
     let headParams = {};
@@ -374,16 +372,11 @@
       }
       add('1', 'red', pts1, true);
 
-      // ②, ④ Кольца
-      for (const [id, color, z] of [['2', 'red', zEye], ['4', 'blue', zHair]]) {
+      // ②, ④, ⑤ Кольца
+      for (const [id, color, z] of [['2', 'red', zEye], ['4', 'blue', zHair], ['5', 'blue', zNose]]) {
         const parts = ring(z);
         for (const part of parts) add(id, color, part.pts, part.closed);
       }
-      
-      // ⑤ Кольцо носа (теперь оно смещено вперед из-за nose_z)
-      const zNoseActual = zNose - s.nose_z; 
-      const partsNose = ring(zNoseActual);
-      for (const part of partsNose) add('5', 'blue', part.pts, part.closed);
 
       // ③ Боковые кольца
       for (const sx of [1, -1]) {
@@ -395,18 +388,11 @@
         add('3', 'red', [rim(Math.PI, x), rim(0, x)]);
       }
 
-      // ⑦ Челюсть (с учетом выступа носа и подбородка)
+      // ⑦ Челюсть
       const A = rim(rad(-90 - s.jaw_start));
       const tilt = rad(s.jaw_tilt);
-      
-      // Точка B (угол челюсти) теперь может немного выступать вперед
-      const B_y = A[1] - s.jaw_len * Math.sin(tilt) - (s.nose_z * 0.2); 
-      const B_z = A[2] - s.jaw_len * Math.cos(tilt);
-      const B = [s.jaw_x, B_y, B_z];
-      
-      // Точка Cf (подбородок) выступает вперед
-      const Cf_y = -s.chin_front - s.nose_z * 0.5; 
-      const Cf = [s.chin_w, Cf_y, zChin];
+      const B = [s.jaw_x, A[1] - s.jaw_len * Math.sin(tilt), A[2] - s.jaw_len * Math.cos(tilt)];
+      const Cf = [s.chin_w, -s.chin_front, zChin];
       const k = s.chin_round;
       
       const jaw = rounded([
@@ -429,22 +415,26 @@
       add('8', 'blue', [CfR, eyeEdge]);
       add('8', 'blue', [CfL, mirror(eyeEdge)]);
 
-      // ⑥ Центральная вертикаль (Линия лица)
-      // Переносица
-      const zBrow = zEye + 0.12;
+      // ⑥ Центральная вертикаль с 5 анатомическими точками
+      // Точка 1: Макушка (верх сферы)
+      const topHead = surf(stretch(0, -Math.sqrt(Math.max(0, 1 - 1*1)), 1));
+
+      // Точка 2: Переносица (чуть выше уровня глаз, на поверхности лба)
+      const zBrow = zEye + 0.12;  // на 0.12 выше уровня глаз
       const zBrowU = zBrow / ball.sz(zBrow);
       const browLine = surf(stretch(0, -Math.sqrt(Math.max(0, 1 - zBrowU * zBrowU)), zBrowU));
 
-      // Уровень глаз
+      // Точка 3: Уровень глаз (середина лба)
       const front = surf(stretch(0, -Math.sqrt(Math.max(0, 1 - zEyeU * zEyeU)), zEyeU));
 
-      // Кончик носа (теперь реально выступает вперед!)
-      const noseTip = surf(stretch(0, -s.nose_len, s.nose_z));
+      // Точка 4: Кончик носа (на глубине -r0, на экваторе)
+      const noseTip = surf(stretch(0, -1, 0));
 
-      // Подбородок
-      const chinMid = [0, Cf_y, zChin];
+      // Точка 5: Подбородок
+      const chinMid = [0, -s.chin_front, zChin];
 
-      add('6', 'red', [browLine, front, noseTip, chinMid]);
+      // Собираем линию из 5 точек
+      add('6', 'red', [topHead, browLine, front, noseTip, chinMid]);
 
       return { lines };
     }
