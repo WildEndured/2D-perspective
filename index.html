@@ -549,6 +549,12 @@
       // Строго по оси X=0. Создает S-образную форму как на референсе.
       // ============================================================
       
+      // Точка на лбу
+      //const zLob = zHair * 0.9;
+      //const zLobU = zLob / ball.sz(zLob);
+      //const yLobU = -Math.sqrt(Math.max(0, 1 - zLobU * zLobU));
+      //const pLob = surf(stretch(0, yLobU, zLobU));
+
       // Переносица (впадина)
       const zPer = zEye + 0.08;
       const zPerU = zPer / ball.sz(zPer);
@@ -565,6 +571,7 @@
       const pChin = [0, -s.chin_front, zChin];
 
       // 🆕 Регистрируем все опорные точки (только для отображения, на геометрию не влияет)
+      // addPoint('Лоб', pLob, '#ffdd00');
       addPoint('Переносица', pPer, '#ffdd00');
       addPoint('Нос', pNose, '#ff8800');
       addPoint('Губы', pLips, '#ff8800');
