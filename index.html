@@ -511,7 +511,7 @@
       const zBrowU = zBrow / ball.sz(zBrow);
       const browLine = surf(stretch(0, -Math.sqrt(Math.max(0, 1 - zBrowU * zBrowU)), zBrowU));
 
-      const front = surf(stretch(0, -Math.sqrt(Math.max(-0.5, 1 - zEyeU * zEyeU)), zEyeU));
+      const front = surf(stretch(0, -Math.sqrt(Math.max(0, 1, -0.5));
 
       const noseTip = surf(stretch(0, -1.2, -0.85));
 
