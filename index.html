@@ -254,7 +254,7 @@
                    preserveAspectRatio="xMidYMid meet" style="display: none;" />
           </g>
           <g id="layer-main"></g>
-          <!-- 🆕 Слой для точек -->
+          <!-- Слой для точек -->
           <g id="layer-points"></g>
         </svg>
       </div>
@@ -298,7 +298,7 @@
         </div>
       </div>
 
-      <!-- 🆕 Отображение точек -->
+      <!-- Отображение точек -->
       <div class="panel-section">
         <div class="panel-title">⚙️ Отображение</div>
         <div class="toggle-row">
@@ -380,8 +380,14 @@
       { key: 'top',        label: 'Высота макушки',          min: 0.8,  max: 1.4,  step: 0.01, def: 1.0,  group: 'Голова (сфера)' },
       { key: 'back',       label: 'Выступ затылка',          min: 0.8,  max: 1.4,  step: 0.01, def: 1.0,  group: 'Голова (сфера)' },
       { key: 'r0',         label: '③ Размер круга',          min: 0.3,  max: 0.95, step: 0.01, def: 0.68, group: 'Голова (сфера)' },
+      
       { key: 'eye',        label: '② Уровень глаз',          min: -0.9, max: 0.9,  step: 0.01, def: 0.0,  group: 'Лицо' },
       { key: 'forehead',   label: '④ Линия волос',           min: 0.3,  max: 1.4,  step: 0.01, def: 1.0,  group: 'Лицо' },
+      
+      // 🆕 Ползунки для Носа (pNose):
+      { key: 'nose_front', label: 'Нос: выступ',             min: -2.5, max: -0.5, step: 0.01, def: -1.7, group: 'Лицо' },
+      { key: 'nose_z',     label: 'Нос: высота',             min: -1.0, max: 0.5,  step: 0.01, def: -0.3, group: 'Лицо' },
+
       { key: 'jaw_start',  label: 'Ⓐ Начало челюсти',        min: -60,  max: 60,   step: 1,    def: 0,    group: 'Челюсть', unit: '°' },
       { key: 'jaw_len',    label: '⑦ Длина челюсти',         min: 0,    max: 1.2,  step: 0.01, def: 0.4,  group: 'Челюсть' },
       { key: 'jaw_tilt',   label: '⑦ Наклон челюсти',        min: -40,  max: 70,   step: 1,    def: 10,   group: 'Челюсть', unit: '°' },
@@ -469,7 +475,7 @@
       const lines = [];
       const add = (id, color, pts, closed = false) => lines.push({ id, color, closed, pts });
 
-      // 🆕 Массив для опорных точек
+      // Массив для опорных точек
       const points = [];
       const addPoint = (name, p, color = '#ffdd00') => points.push({ name, p, color });
 
@@ -546,31 +552,30 @@
 
       // ============================================================
       // ⑥ ЦЕНТРАЛЬНАЯ ВЕРТИКАЛЬ (ПРОФИЛЬ ЛИЦА)
-      // Строго по оси X=0. Создает S-образную форму как на референсе.
       // ============================================================
-    
-      // Переносица (впадина)
+      
+      // Переносица_1 (впадина)
       const zPer = zEye + -0.5;
       const zPerU = zPer / ball.sz(zPer);
       const yPerU = -Math.sqrt(Math.max(0, 1 - zPerU * zPerU));
       const pPer_1 = surf(stretch(0, yPerU, zPerU));
 
-      // Кончик носа (сильно вперед)
+      // Переносица_2 (кончик носа, сильно вперед)
       const pPer_2 = [0, -1.3 * r0, zNose - 0.05 * r0];
     
-      // Губы (чуть вперед)
-      const pNose = [0, -1.7 * r0, zNose - 0.3 * r0];
+      // Нос (управляется ползунками)
+      const pNose = [0, s.nose_front * r0, zNose + s.nose_z * r0];
       
       // Подбородок
       const pChin = [0, -s.chin_front, zChin];
 
-      // 🆕 Регистрируем все опорные точки (только для отображения, на геометрию не влияет)
+      // Регистрируем все опорные точки (только для отображения, на геометрию не влияет)
       addPoint('Переносица_1', pPer_1, '#ffdd00');
       addPoint('Переносица_2', pPer_2, '#ff8800');
       addPoint('Нос', pNose, '#ff8800');
       addPoint('Подбородок', pChin, '#ff8800');
 
-      // 🆕 Дополнительные точки каркаса
+      // Дополнительные точки каркаса
       addPoint('Макушка', [0, 0, r0 * s.top], '#a78bfa');
       addPoint('Затылок', [0, r0 * s.back, 0], '#a78bfa');
       addPoint('Центр глаз', [0, -r0, zEye], '#22d3ee');
@@ -579,16 +584,16 @@
 
       const centerProfile = rounded(
         [
-          { p: pPer_1,       k: 0.8 }, // сильный излом для переносицы
-          { p: pPer_2,      k: 0 }, // скругление носа
-          { p: pNose,      k: 0 }, // губы
-          { p: pChin,      k: 0.4 }
+          { p: pPer_1, k: 0.8 }, // переносица
+          { p: pPer_2, k: 0 },   // кончик носа
+          { p: pNose,  k: 0 },   // нос
+          { p: pChin,  k: 0.4 }  // подбородок
         ],
         0.015
       );
       add('6', 'red', centerProfile.pts);
 
-      return { lines, points }; // 🆕 возвращаем и точки
+      return { lines, points };
     }
 
     // ==========================================
@@ -620,7 +625,6 @@
       // 1. Рисуем линии
       head.lines.forEach(line => {
         const color = COLORS[line.color] || '#fff';
-        // Делаем линию 6 (профиль) такой же жирной, как основной круг
         const width = (line.id === '1' || line.id === '7' || line.id === '6') ? 2.5 : 1.5;
         const dash = line.id === '3' ? '4 4' : '';
 
@@ -643,7 +647,7 @@
         }
       });
 
-      // 2. 🆕 Рисуем точки
+      // 2. Рисуем точки
       const showPoints = document.getElementById('showPoints').checked;
       const showLabels = document.getElementById('showLabels').checked;
 
@@ -883,7 +887,7 @@
       document.getElementById('ax').value = ax;
       document.getElementById('val-ax').textContent = ax + '°';
       
-      const ayVal = ay < 0 ? ay + 360 : ay; // Переводим -90 в 270 для ползунка
+      const ayVal = ay < 0 ? ay + 360 : ay;
       document.getElementById('ay').value = ayVal;
       document.getElementById('val-ay').textContent = ay + '°';
       
@@ -912,7 +916,7 @@
       render();
     });
 
-    // 🆕 Реакция на переключатели точек
+    // Реакция на переключатели точек
     document.getElementById('showPoints').addEventListener('change', render);
     document.getElementById('showLabels').addEventListener('change', render);
 
@@ -935,7 +939,7 @@
 
     buildControls();
     
-    // По умолчанию ставим профиль (как на референсе)
+    // По умолчанию ставим анфас
     setViewAngle(0, 0, 0);
   </script>
 </body>
