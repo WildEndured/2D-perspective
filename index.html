@@ -210,7 +210,6 @@
       line-height: 1.4;
     }
 
-    /* Переключатель */
     .toggle-row {
       display: flex;
       align-items: center;
@@ -254,7 +253,6 @@
                    preserveAspectRatio="xMidYMid meet" style="display: none;" />
           </g>
           <g id="layer-main"></g>
-          <!-- Слой для точек -->
           <g id="layer-points"></g>
         </svg>
       </div>
@@ -288,7 +286,6 @@
         <p class="bg-hint">💡 Также можно перетащить изображение на холст или вставить через Ctrl+V</p>
       </div>
 
-      <!-- БЫСТРЫЙ ПРОСМОТР -->
       <div class="panel-section">
         <div class="panel-title">Быстрый ракурс</div>
         <div class="view-presets" style="grid-template-columns: repeat(3, 1fr);">
@@ -298,7 +295,6 @@
         </div>
       </div>
 
-      <!-- Отображение точек -->
       <div class="panel-section">
         <div class="panel-title">⚙️ Отображение</div>
         <div class="toggle-row">
@@ -383,10 +379,13 @@
       
       { key: 'eye',        label: '② Уровень глаз',          min: -0.9, max: 0.9,  step: 0.01, def: 0.0,  group: 'Лицо' },
       { key: 'forehead',   label: '④ Линия волос',           min: 0.3,  max: 1.4,  step: 0.01, def: 1.0,  group: 'Лицо' },
-      
-      // Ползунки для Носа (pNose):
       { key: 'nose_front', label: 'Нос: выступ',             min: -2.5, max: -0.5, step: 0.01, def: -1.7, group: 'Лицо' },
       { key: 'nose_z',     label: 'Нос: высота',             min: -1.0, max: 0.5,  step: 0.01, def: -0.3, group: 'Лицо' },
+
+      { key: 'eye_rect_w', label: 'Ширина прямоугольника',   min: 0.05, max: 0.4,  step: 0.01, def: 0.16, group: 'Глаза' },
+      { key: 'eye_rect_h', label: 'Высота прямоугольника',   min: 0.05, max: 0.4,  step: 0.01, def: 0.12, group: 'Глаза' },
+      { key: 'eye_gap',    label: 'Зазор между глазами',     min: 0.05, max: 0.4,  step: 0.01, def: 0.16, group: 'Глаза' },
+      { key: 'eye_y_off',  label: 'Смещение по высоте',      min: -0.5, max: 0.5,  step: 0.01, def: 0.0,  group: 'Глаза' },
 
       { key: 'jaw_start',  label: 'Ⓐ Начало челюсти',        min: -60,  max: 60,   step: 1,    def: 0,    group: 'Челюсть', unit: '°' },
       { key: 'jaw_len',    label: '⑦ Длина челюсти',         min: 0,    max: 1.2,  step: 0.01, def: 0.4,  group: 'Челюсть' },
@@ -475,7 +474,6 @@
       const lines = [];
       const add = (id, color, pts, closed = false) => lines.push({ id, color, closed, pts });
 
-      // Массив для опорных точек
       const points = [];
       const addPoint = (name, p, color = '#ffdd00') => points.push({ name, p, color });
 
@@ -553,29 +551,18 @@
       // ============================================================
       // ⑥ ЦЕНТРАЛЬНАЯ ВЕРТИКАЛЬ (ПРОФИЛЬ ЛИЦА)
       // ============================================================
-      
-      // Переносица_1 (впадина)
       const zPer = zEye + -0.5;
       const zPerU = zPer / ball.sz(zPer);
       const yPerU = -Math.sqrt(Math.max(0, 1 - zPerU * zPerU));
       const pPer_1 = surf(stretch(0, yPerU, zPerU));
-
-      // Переносица_2 (кончик носа, сильно вперед)
       const pPer_2 = [0, -1.3 * r0, zNose - 0.05 * r0];
-    
-      // Нос (управляется ползунками)
       const pNose = [0, s.nose_front * r0, zNose + s.nose_z * r0];
-      
-      // Подбородок
       const pChin = [0, -s.chin_front, zChin];
 
-      // Регистрируем все опорные точки (только для отображения, на геометрию не влияет)
       addPoint('Переносица_1', pPer_1, '#ffdd00');
       addPoint('Переносица_2', pPer_2, '#ff8800');
       addPoint('Нос', pNose, '#ff8800');
       addPoint('Подбородок', pChin, '#ff8800');
-
-      // Дополнительные точки каркаса
       addPoint('Макушка', [0, 0, r0 * s.top], '#a78bfa');
       addPoint('Затылок', [0, r0 * s.back, 0], '#a78bfa');
       addPoint('Центр глаз', [0, -r0, zEye], '#22d3ee');
@@ -584,14 +571,115 @@
 
       const centerProfile = rounded(
         [
-          { p: pPer_1, k: 0.8 }, // переносица
-          { p: pPer_2, k: 0 },   // кончик носа
-          { p: pNose,  k: 0 },   // нос
-          { p: pChin,  k: 0.4 }  // подбородок
+          { p: pPer_1, k: 0.8 },
+          { p: pPer_2, k: 0 },
+          { p: pNose,  k: 0 },
+          { p: pChin,  k: 0.4 }
         ],
         0.015
       );
       add('6', 'red', centerProfile.pts);
+
+      // ============================================================
+      // ⑨ ГЛАЗА
+      // ============================================================
+      const eyeW = s.eye_rect_w * r0;
+      const eyeH = s.eye_rect_h * r0;
+      const gap = s.eye_gap * r0;
+      const zEyeOff = zEye + s.eye_y_off * r0;
+
+      const localTo3D = (u, v, sideSign) => {
+        const xLocal = sideSign * (gap + u);
+        const zLocal = zEyeOff - eyeH / 2 + v;
+        const zu = zLocal / ball.sz(zLocal);
+        const rho = Math.sqrt(Math.max(0, 1 - zu * zu));
+        const xMax = width * rho;
+        if (xMax < 1e-6) return surf(stretch(0, -1, zu));
+        const cu = Math.max(-1, Math.min(1, xLocal / xMax));
+        const yUnit = -Math.sqrt(Math.max(0, 1 - cu * cu)) * rho;
+        return surf(stretch(xLocal, yUnit, zu));
+      };
+
+      // Кривая Безье в ЛОКАЛЬНЫХ координатах (u, v)
+      const curveLocal = (u0, v0, u1, v1, uCtrl, vCtrl, steps = 24) => {
+        const pts = [];
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps;
+          const mt = 1 - t;
+          const u = mt*mt*u0 + 2*mt*t*uCtrl + t*t*u1;
+          const v = mt*mt*v0 + 2*mt*t*vCtrl + t*t*v1;
+          pts.push([u, v]);
+        }
+        return pts;
+      };
+
+      // Прямая линия в локальных координатах
+      const lineLocal = (u0, v0, u1, v1) => [[u0, v0], [u1, v1]];
+
+      // Сетка 3×2 (для отладки)
+      const buildGrid = (sideSign) => {
+        const COLS = 3, ROWS = 2;
+        add('10', 'green', [
+          localTo3D(0, 0, sideSign),
+          localTo3D(eyeW, 0, sideSign),
+          localTo3D(eyeW, eyeH, sideSign),
+          localTo3D(0, eyeH, sideSign),
+        ], true);
+        for (let i = 1; i < COLS; i++) {
+          const u = (i / COLS) * eyeW;
+          add('10', 'green', [localTo3D(u, 0, sideSign), localTo3D(u, eyeH, sideSign)]);
+        }
+        for (let j = 1; j < ROWS; j++) {
+          const v = (j / ROWS) * eyeH;
+          add('10', 'green', [localTo3D(0, v, sideSign), localTo3D(eyeW, v, sideSign)]);
+        }
+      };
+
+      // ============================================================
+      // Форма ЛЕВОГО глаза по инструкции
+      // ============================================================
+      const W = eyeW, H = eyeH;
+      const leftSegments = [];
+
+      // 1. Нижнее веко: (0,0) → (W,0) — ПРЯМАЯ
+      leftSegments.push(lineLocal(0, 0, W, 0));
+
+      // 2. Правый край: (W,0) → (W,H/2) — КРИВАЯ, выпуклая наружу (вправо)
+      leftSegments.push(curveLocal(
+        W, 0,
+        W, H/2,
+        W + H*0.25, H/4
+      ));
+
+      // 3. Верхнее веко 1: (W,H/2) → (W/3,H) — КРИВАЯ, выпуклая вверх
+      leftSegments.push(curveLocal(
+        W, H/2,
+        W/3, H,
+        (W + W/3)/2, H + H*0.3
+      ));
+
+      // 4. Верхнее веко 2: (W/3,H) → (0,H/2) — КРИВАЯ, выпуклая вверх-влево
+      leftSegments.push(curveLocal(
+        W/3, H,
+        0, H/2,
+        W/6, H + H*0.2
+      ));
+
+      // Преобразуем локальные сегменты в 3D (для левого глаза, sideSign = -1)
+      leftSegments.forEach(seg => {
+        const pts3d = seg.map(([u, v]) => localTo3D(u, v, -1));
+        add('11', 'red', pts3d);
+      });
+
+      // Правый глаз = зеркало левого по X (порядок точек в сегменте реверсим, чтобы кривизна отражалась правильно)
+      leftSegments.forEach(seg => {
+        const mirrored = seg.map(([u, v]) => localTo3D(u, v, +1)).reverse();
+        add('11', 'red', mirrored);
+      });
+
+      // Сетка
+      buildGrid(+1);
+      buildGrid(-1);
 
       return { lines, points };
     }
@@ -620,13 +708,15 @@
       document.getElementById('layer-points').innerHTML = '';
 
       const head = buildHead(headParams, 0);
-      const COLORS = { red: '#f03e6e', blue: '#3b7cff' };
+      const COLORS = { red: '#f03e6e', blue: '#3b7cff', green: '#22c55e' };
 
-      // 1. Рисуем линии
       head.lines.forEach(line => {
         const color = COLORS[line.color] || '#fff';
-        const width = (line.id === '1' || line.id === '7' || line.id === '6') ? 2.5 : 1.5;
-        const dash = line.id === '3' ? '4 4' : '';
+        let width;
+        if (line.id === '1' || line.id === '7' || line.id === '6' || line.id === '11') width = 2.5;
+        else if (line.id === '9' || line.id === '10') width = 1.0;
+        else width = 1.5;
+        const dash = line.id === '3' ? '4 4' : (line.id === '10' ? '2 2' : '');
 
         const pts3d = line.pts.map(p => transformPoint(mapLoomisTo3D(p), ax, ay, az));
 
@@ -647,7 +737,6 @@
         }
       });
 
-      // 2. Рисуем точки
       const showPoints = document.getElementById('showPoints').checked;
       const showLabels = document.getElementById('showLabels').checked;
 
@@ -699,45 +788,27 @@
     }
 
     // ==========================================
-    // 4. ПОДЛОЖКА (BACKGROUND IMAGE)
+    // 4. ПОДЛОЖКА
     // ==========================================
-    const bgState = {
-      src: null,
-      name: null,
-      opacity: 0.5,
-      scale: 1.0,
-      x: 0,
-      y: 0
-    };
-
+    const bgState = { src: null, name: null, opacity: 0.5, scale: 1.0, x: 0, y: 0 };
     const bgImage = document.getElementById('bgImage');
     const bgFileInput = document.getElementById('bgFileInput');
     const bgFileName = document.getElementById('bgFileName');
     const canvasArea = document.getElementById('canvasArea');
 
     function updateBgTransform() {
-      if (!bgState.src) {
-        bgImage.style.display = 'none';
-        return;
-      }
+      if (!bgState.src) { bgImage.style.display = 'none'; return; }
       bgImage.style.display = 'block';
       bgImage.setAttribute('opacity', bgState.opacity);
-
       const size = 600 * bgState.scale;
-      const x = -size / 2 + bgState.x;
-      const y = -size / 2 + bgState.y;
-
-      bgImage.setAttribute('x', x);
-      bgImage.setAttribute('y', y);
+      bgImage.setAttribute('x', -size / 2 + bgState.x);
+      bgImage.setAttribute('y', -size / 2 + bgState.y);
       bgImage.setAttribute('width', size);
       bgImage.setAttribute('height', size);
     }
 
     function loadBgFromFile(file) {
-      if (!file || !file.type.startsWith('image/')) {
-        alert('Пожалуйста, выберите файл изображения');
-        return;
-      }
+      if (!file || !file.type.startsWith('image/')) { alert('Пожалуйста, выберите файл изображения'); return; }
       const reader = new FileReader();
       reader.onload = (e) => {
         bgState.src = e.target.result;
@@ -751,14 +822,11 @@
     }
 
     function removeBg() {
-      bgState.src = null;
-      bgState.name = null;
-      bgImage.setAttribute('href', '');
-      bgImage.style.display = 'none';
+      bgState.src = null; bgState.name = null;
+      bgImage.setAttribute('href', ''); bgImage.style.display = 'none';
       bgFileName.textContent = 'Нет файла';
       bgFileName.classList.remove('has-file');
       bgFileInput.value = '';
-
       document.getElementById('bgOpacity').value = 0.5; bgState.opacity = 0.5;
       document.getElementById('bgScale').value = 1.0; bgState.scale = 1.0;
       document.getElementById('bgX').value = 0; bgState.x = 0;
@@ -771,10 +839,8 @@
 
     document.getElementById('bgPickBtn').addEventListener('click', () => bgFileInput.click());
     bgFileInput.addEventListener('change', (e) => {
-      const file = e.target.files?.[0];
-      if (file) loadBgFromFile(file);
+      const file = e.target.files?.[0]; if (file) loadBgFromFile(file);
     });
-
     document.getElementById('bgRemoveBtn').addEventListener('click', removeBg);
 
     const bgSliders = [
@@ -795,33 +861,21 @@
     let dragCounter = 0;
     canvasArea.addEventListener('dragenter', (e) => {
       e.preventDefault();
-      if (e.dataTransfer.types.includes('Files')) {
-        dragCounter++;
-        canvasArea.classList.add('dragging');
-      }
+      if (e.dataTransfer.types.includes('Files')) { dragCounter++; canvasArea.classList.add('dragging'); }
     });
     canvasArea.addEventListener('dragleave', (e) => {
-      e.preventDefault();
-      dragCounter--;
-      if (dragCounter <= 0) {
-        dragCounter = 0;
-        canvasArea.classList.remove('dragging');
-      }
+      e.preventDefault(); dragCounter--;
+      if (dragCounter <= 0) { dragCounter = 0; canvasArea.classList.remove('dragging'); }
     });
-    canvasArea.addEventListener('dragover', (e) => {
-      e.preventDefault();
-    });
+    canvasArea.addEventListener('dragover', (e) => e.preventDefault());
     canvasArea.addEventListener('drop', (e) => {
-      e.preventDefault();
-      dragCounter = 0;
-      canvasArea.classList.remove('dragging');
+      e.preventDefault(); dragCounter = 0; canvasArea.classList.remove('dragging');
       const file = e.dataTransfer.files?.[0];
       if (file) loadBgFromFile(file);
     });
 
     document.addEventListener('paste', (e) => {
-      const items = e.clipboardData?.items;
-      if (!items) return;
+      const items = e.clipboardData?.items; if (!items) return;
       for (const item of items) {
         if (item.type.startsWith('image/')) {
           e.preventDefault();
@@ -838,7 +892,6 @@
     function buildControls() {
       const container = document.getElementById('head-controls');
       container.innerHTML = '';
-
       let currentGroup = '';
       SHAPE_PARAMS.forEach(p => {
         if (p.group !== currentGroup) {
@@ -848,19 +901,15 @@
           title.textContent = currentGroup;
           container.appendChild(title);
         }
-
         const group = document.createElement('div');
         group.className = 'control-group';
-
         const label = document.createElement('label');
         const fmt = p.unit ? `${Math.round(headParams[p.key])}${p.unit}` : headParams[p.key].toFixed(2);
         label.innerHTML = `${p.label}: <span class="value-display" id="val-${p.key}">${fmt}</span>`;
-
         const input = document.createElement('input');
         input.type = 'range';
         input.min = p.min; input.max = p.max; input.step = p.step;
         input.value = headParams[p.key];
-
         input.addEventListener('input', (e) => {
           headParams[p.key] = parseFloat(e.target.value);
           const v = headParams[p.key];
@@ -868,43 +917,32 @@
           document.querySelectorAll('.view-presets .btn').forEach(b => b.classList.remove('active'));
           render();
         });
-
         group.appendChild(label);
         group.appendChild(input);
         container.appendChild(group);
       });
     }
 
-    // Переменная для хранения последнего нажатого ракурса
     let lastViewPreset = null;
 
     ['ax', 'ay', 'az'].forEach(id => {
       document.getElementById(id).addEventListener('input', (e) => {
         document.getElementById(`val-${id}`).textContent = e.target.value + '°';
-        // Сбрасываем запомненный пресет при ручном вращении
         if (id === 'ay') lastViewPreset = null;
         render();
       });
     });
 
-    // Установка ракурса с поддержкой переключения лево/право
     window.setViewAngle = function(ax, ay, az, ayAlt = null) {
       if (ayAlt !== null) {
-        if (lastViewPreset === ay) {
-          ay = ayAlt;
-          lastViewPreset = ayAlt;
-        } else {
-          lastViewPreset = ay;
-        }
-      } else {
-        lastViewPreset = null;
-      }
+        if (lastViewPreset === ay) { ay = ayAlt; lastViewPreset = ayAlt; }
+        else { lastViewPreset = ay; }
+      } else { lastViewPreset = null; }
 
       document.getElementById('ax').value = ax;
       document.getElementById('val-ax').textContent = ax + '°';
       
-      let ayVal = ay % 360;
-      if (ayVal < 0) ayVal += 360;
+      let ayVal = ay % 360; if (ayVal < 0) ayVal += 360;
       document.getElementById('ay').value = ayVal;
       
       let displayAy = ay;
@@ -938,7 +976,6 @@
       render();
     });
 
-    // Реакция на переключатели точек
     document.getElementById('showPoints').addEventListener('change', render);
     document.getElementById('showLabels').addEventListener('change', render);
 
@@ -960,8 +997,6 @@
     });
 
     buildControls();
-    
-    // По умолчанию ставим анфас
     setViewAngle(0, 0, 0);
   </script>
 </body>
