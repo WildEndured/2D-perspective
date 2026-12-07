@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Голова Лумиса: 3D Профиль</title>
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
@@ -33,7 +33,6 @@
     </div>
 
     <div class="controls-panel">
-      <!-- Подложка -->
       <div class="panel-section">
         <div class="panel-title">🖼️ Подложка</div>
         <div class="bg-file-row">
@@ -48,7 +47,6 @@
         <div class="control-group"><label>Смещение Y: <span class="value-display" id="val-bgY">0</span></label><input type="range" id="bgY" min="-300" max="300" step="1" value="0"></div>
       </div>
 
-      <!-- Ракурс -->
       <div class="panel-section">
         <div class="panel-title">Быстрый ракурс</div>
         <div class="view-presets" style="grid-template-columns:repeat(3,1fr);">
@@ -58,7 +56,6 @@
         </div>
       </div>
 
-      <!-- Отображение -->
       <div class="panel-section">
         <div class="panel-title">⚙️ Отображение</div>
         <div class="toggle-row"><span>Показывать сферу</span><input type="checkbox" id="showSphere"></div>
@@ -67,7 +64,6 @@
         <div class="toggle-row"><span>Показывать сетку глаз</span><input type="checkbox" id="showGrid"></div>
       </div>
 
-      <!-- Редактор глаза -->
       <div class="panel-section">
         <div class="panel-title">👁️ Редактор глаза <span id="appliedBadge" class="status-badge applied" style="display:none;">Применено</span></div>
         <div class="btn-row"><button class="btn btn-primary" id="eyeEditorToggle">✏️ Рисовать глаз</button></div>
@@ -90,7 +86,6 @@
         </div>
       </div>
 
-      <!-- Пресеты головы -->
       <div class="panel-section">
         <div class="panel-title">Пресеты формы головы</div>
         <div class="view-presets">
@@ -101,7 +96,6 @@
         </div>
       </div>
 
-      <!-- 3D вращение -->
       <div class="panel-section">
         <div class="panel-title">3D Вращение</div>
         <div class="control-group"><label>α: <span class="value-display" id="val-ax">0°</span></label><input type="range" id="ax" min="0" max="360" value="0"></div>
@@ -110,7 +104,6 @@
         <div class="btn-row"><button class="btn" id="resetRotBtn">Сброс вращения</button></div>
       </div>
 
-      <!-- Параметры формы -->
       <div class="panel-section">
         <div class="panel-title">Параметры формы головы</div>
         <div id="head-controls"></div>
