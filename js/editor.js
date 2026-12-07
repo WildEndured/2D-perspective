@@ -1,11 +1,10 @@
 // ==========================================
-// Редактор глаза: ползунки точек, пресеты, кнопки
+// Редактор глаза: 6 точек + скругление + прозрачности + пресеты
 // ==========================================
 import { eyeEditor, saveEyePresets, saveAppliedEye } from './core/head.js';
 
 const $ = (id) => document.getElementById(id);
 
-// Внешний колбэк — вызывает перерисовку (передаётся из main.js)
 let onRender = () => {};
 
 export function setupEditor(renderFn) {
@@ -20,24 +19,19 @@ export function setupEditor(renderFn) {
     btn.classList.toggle('btn-primary', !eyeEditor.active);
 
     if (eyeEditor.active) {
-      while (eyeEditor.points.length < eyeEditor.pointCount) {
-        eyeEditor.points.push({ x: 0.5, y: 0.5 });
-      }
-      eyeEditor.points.length = eyeEditor.pointCount;
       renderPointControls();
+      renderEdgeControls();
       renderPresetList();
       updateAppliedBadge();
+      $('eyeRound').value = eyeEditor.round;
+      $('val-eyeRound').textContent = eyeEditor.round.toFixed(2);
     }
     onRender();
   });
 
-  $('pointCount').addEventListener('input', (e) => {
-    const n = parseInt(e.target.value);
-    eyeEditor.pointCount = n;
-    $('val-pointCount').textContent = n;
-    while (eyeEditor.points.length < n) eyeEditor.points.push({ x: 0.5, y: 0.5 });
-    eyeEditor.points.length = n;
-    renderPointControls();
+  $('eyeRound').addEventListener('input', (e) => {
+    eyeEditor.round = parseFloat(e.target.value);
+    $('val-eyeRound').textContent = eyeEditor.round.toFixed(2);
     onRender();
   });
 
@@ -47,9 +41,9 @@ export function setupEditor(renderFn) {
     eyeEditor.presets.push({
       id: Date.now(),
       name,
-      pointCount: eyeEditor.pointCount,
       points: eyeEditor.points.map((p) => ({ x: p.x, y: p.y })),
-      closed: eyeEditor.closed,
+      round: eyeEditor.round,
+      edges: eyeEditor.edges.slice(),
     });
     saveEyePresets();
     renderPresetList();
@@ -57,15 +51,14 @@ export function setupEditor(renderFn) {
   });
 
   $('applyEyeBtn').addEventListener('click', () => {
-    if (eyeEditor.pointCount >= 3) {
-      eyeEditor.applied = {
-        points: eyeEditor.points.map((p) => ({ x: p.x, y: p.y })),
-        closed: eyeEditor.closed,
-      };
-      saveAppliedEye();
-      updateAppliedBadge();
-      onRender();
-    }
+    eyeEditor.applied = {
+      points: eyeEditor.points.map((p) => ({ x: p.x, y: p.y })),
+      round: eyeEditor.round,
+      edges: eyeEditor.edges.slice(),
+    };
+    saveAppliedEye();
+    updateAppliedBadge();
+    onRender();
   });
 
   $('resetEyeToDefaultBtn').addEventListener('click', () => {
@@ -76,10 +69,11 @@ export function setupEditor(renderFn) {
   });
 }
 
+// ---- 6 точек X/Y ----
 export function renderPointControls() {
   const container = $('pointControls');
   container.innerHTML = '';
-  const n = eyeEditor.pointCount;
+  const n = 6;
 
   for (let i = 0; i < n; i++) {
     const pt = eyeEditor.points[i] || { x: 0.5, y: 0.5 };
@@ -119,6 +113,38 @@ export function renderPointControls() {
   }
 }
 
+// ---- 6 прозрачностей сторон ----
+export function renderEdgeControls() {
+  const container = $('edgeControls');
+  container.innerHTML = '';
+  const n = 6;
+
+  for (let i = 0; i < n; i++) {
+    const op = eyeEditor.edges[i] ?? 1;
+    const row = document.createElement('div');
+    row.className = 'point-row';
+    row.innerHTML = `
+      <div class="point-row-header">
+        <span>Сторона ${i + 1}–${((i + 1) % n) + 1}</span>
+      </div>
+      <div class="control-group">
+        <label>Прозрачность: <span class="value-display" id="val-edgeOp-${i}">${op.toFixed(2)}</span></label>
+        <input type="range" id="edgeOp-${i}" min="0" max="1" step="0.01" value="${op}">
+      </div>
+    `;
+    container.appendChild(row);
+
+    const slider = $(`edgeOp-${i}`);
+    const display = $(`val-edgeOp-${i}`);
+    slider.addEventListener('input', (e) => {
+      eyeEditor.edges[i] = parseFloat(e.target.value);
+      display.textContent = eyeEditor.edges[i].toFixed(2);
+      onRender();
+    });
+  }
+}
+
+// ---- Пресеты ----
 export function renderPresetList() {
   const list = $('presetList');
   list.innerHTML = '';
@@ -146,12 +172,17 @@ export function renderPresetList() {
       if (!preset) return;
 
       if (action === 'load') {
-        eyeEditor.pointCount = preset.pointCount;
         eyeEditor.points = preset.points.map((p) => ({ x: p.x, y: p.y }));
-        eyeEditor.closed = preset.closed !== false;
-        $('pointCount').value = preset.pointCount;
-        $('val-pointCount').textContent = preset.pointCount;
+        eyeEditor.round = typeof preset.round === 'number' ? preset.round : 0;
+        eyeEditor.edges = Array.isArray(preset.edges) && preset.edges.length === 6
+          ? preset.edges.slice(0, 6)
+          : [1, 1, 1, 1, 1, 1];
+
+        $('eyeRound').value = eyeEditor.round;
+        $('val-eyeRound').textContent = eyeEditor.round.toFixed(2);
+
         renderPointControls();
+        renderEdgeControls();
         onRender();
       } else if (action === 'rename') {
         const n = prompt('Новое название:', preset.name);
