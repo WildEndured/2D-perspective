@@ -73,9 +73,18 @@
         </div>
         <div id="eyeEditorPanel" style="display:none;">
           <div class="eye-editor">
-            <div class="eye-editor-title">Форма глаза</div>
-            <div class="control-group"><label>Количество точек: <span class="value-display" id="val-pointCount">4</span></label><input type="range" id="pointCount" min="3" max="6" step="1" value="4"></div>
+            <div class="eye-editor-title">Форма шестиугольника</div>
+
+            <div class="control-group">
+              <label>Скругление: <span class="value-display" id="val-eyeRound">0.00</span></label>
+              <input type="range" id="eyeRound" min="0" max="1" step="0.01" value="0">
+            </div>
+
             <div class="point-controls" id="pointControls"></div>
+
+            <div class="eye-editor-title" style="margin-top:1rem;">Прозрачность сторон</div>
+            <div class="point-controls" id="edgeControls"></div>
+
             <div class="eye-editor-title" style="margin-top:1rem;">Пресеты</div>
             <div class="control-group">
               <input type="text" id="presetName" placeholder="Название пресета">
