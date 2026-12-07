@@ -1,5 +1,5 @@
 // ==========================================
-// Точка входа: рендер + UI + связка модулей
+// Точка входа
 // ==========================================
 import { transformPoint, mapLoomisTo3D, F } from './core/math3d.js';
 import { SHAPE_PARAMS, defaultShape, getPresetShape } from './core/shape.js';
@@ -8,6 +8,7 @@ import { setupBackground } from './background.js';
 import {
   setupEditor,
   renderPointControls,
+  renderEdgeControls,
   renderPresetList,
   updateAppliedBadge,
 } from './editor.js';
@@ -17,9 +18,6 @@ const $ = (id) => document.getElementById(id);
 
 let headParams = defaultShape();
 
-// ==========================================
-// Вспомогательные SVG-функции
-// ==========================================
 function clearLayers() {
   ['layer-main', 'layer-points', 'layer-sphere', 'layer-eyes', 'layer-editor', 'defs-layer']
     .forEach((id) => { $(id).innerHTML = ''; });
@@ -44,7 +42,7 @@ function pointsToPath(pts2d, closed = false) {
   return d;
 }
 
-function drawLine(layerId, x1, y1, x2, y2, color, width, dash) {
+function drawLine(layerId, x1, y1, x2, y2, color, width, dash, opacity) {
   if (width <= 0.01) return;
   if (![x1, y1, x2, y2].every(Number.isFinite)) return;
   const line = document.createElementNS(NS, 'line');
@@ -54,12 +52,10 @@ function drawLine(layerId, x1, y1, x2, y2, color, width, dash) {
   line.setAttribute('stroke-width', width);
   line.setAttribute('stroke-linecap', 'round');
   if (dash) line.setAttribute('stroke-dasharray', dash);
+  if (opacity !== undefined && opacity < 1) line.setAttribute('opacity', opacity);
   $(layerId).appendChild(line);
 }
 
-// ==========================================
-// РЕНДЕР
-// ==========================================
 function render() {
   const ax = (parseFloat($('ax').value) * Math.PI) / 180;
   const ay = (parseFloat($('ay').value) * Math.PI) / 180;
@@ -121,6 +117,7 @@ function render() {
     else if (line.id === '9' || line.id === '10') width = 1.0;
     else width = 1.5;
     const dash = line.id === '3' ? '4 4' : (line.id === '10' ? '2 2' : '');
+    const opacity = line.opacity ?? 1;
 
     const pts3d = line.pts.map((p) => transformPoint(mapLoomisTo3D(p), ax, ay, az));
     const total = pts3d.length - 1;
@@ -131,18 +128,20 @@ function render() {
       const s1 = F / (F + p1[2]), s2 = F / (F + p2[2]);
       let wScale = 1;
       if (hasTaper && total > 0) wScale = line.taperStart + (line.taperEnd - line.taperStart) * (i / total);
-      drawLine('layer-main', p1[0] * s1, p1[1] * s1, p2[0] * s2, p2[1] * s2,
-        color, width * ((s1 + s2) / 2) * wScale, dash);
+      drawLine('layer-main',
+        p1[0] * s1, p1[1] * s1, p2[0] * s2, p2[1] * s2,
+        color, width * ((s1 + s2) / 2) * wScale, dash, opacity);
     }
     if (line.closed && pts3d.length > 2) {
       const p1 = pts3d[pts3d.length - 1], p2 = pts3d[0];
       const s1 = F / (F + p1[2]), s2 = F / (F + p2[2]);
-      drawLine('layer-main', p1[0] * s1, p1[1] * s1, p2[0] * s2, p2[1] * s2,
-        color, width * ((s1 + s2) / 2), dash);
+      drawLine('layer-main',
+        p1[0] * s1, p1[1] * s1, p2[0] * s2, p2[1] * s2,
+        color, width * ((s1 + s2) / 2), dash, opacity);
     }
   });
 
-  // Точки
+  // Точки каркаса
   if ($('showPoints').checked) {
     const showLabels = $('showLabels').checked;
     head.points.forEach((pt) => {
@@ -195,9 +194,7 @@ function render() {
   }
 }
 
-// ==========================================
-// ПАРАМЕТРЫ ФОРМЫ ГОЛОВЫ
-// ==========================================
+// ---- параметры формы головы ----
 function buildControls() {
   const container = $('head-controls');
   container.innerHTML = '';
@@ -234,9 +231,7 @@ function buildControls() {
   });
 }
 
-// ==========================================
-// ПРЕСЕТЫ ГОЛОВЫ
-// ==========================================
+// ---- пресеты головы ----
 document.querySelectorAll('[data-preset]').forEach((btn) => {
   btn.addEventListener('click', () => {
     headParams = getPresetShape(btn.dataset.preset);
@@ -247,9 +242,7 @@ document.querySelectorAll('[data-preset]').forEach((btn) => {
   });
 });
 
-// ==========================================
-// 3D ВРАЩЕНИЕ
-// ==========================================
+// ---- 3D вращение ----
 let lastViewPreset = null;
 
 ['ax', 'ay', 'az'].forEach((id) => {
@@ -301,9 +294,7 @@ $('resetHeadBtn').addEventListener('click', () => {
   $(id).addEventListener('change', render)
 );
 
-// ==========================================
-// ЭКСПОРТ SVG
-// ==========================================
+// ---- экспорт SVG ----
 $('downloadSvgBtn').addEventListener('click', () => {
   const mainSvg = $('svg-main').cloneNode(true);
   const serializer = new XMLSerializer();
@@ -321,13 +312,12 @@ $('downloadSvgBtn').addEventListener('click', () => {
   document.body.removeChild(link);
 });
 
-// ==========================================
-// СТАРТ
-// ==========================================
+// ---- старт ----
 setupBackground();
 setupEditor(render);
 buildControls();
 renderPointControls();
+renderEdgeControls();
 renderPresetList();
 updateAppliedBadge();
 setViewAngle(0, 0, 0);
