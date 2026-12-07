@@ -4,138 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Голова Лумиса: 3D Профиль</title>
-  <style>
-    :root {
-      --bg: #1e1e2f;
-      --panel: #2a2a40;
-      --text: #e2e8f0;
-      --accent: #6ea8ff;
-      --border: rgba(255,255,255,0.1);
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      min-height: 100vh;
-      font-family: -apple-system, Segoe UI, Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      display: flex;
-      flex-direction: column;
-    }
-    header {
-      background: var(--panel);
-      border-bottom: 1px solid var(--border);
-      padding: 0.75rem 1.5rem;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-shrink: 0;
-    }
-    header h1 { margin: 0; font-size: 1.1rem; font-weight: 600; letter-spacing: 0.5px; }
-
-    .main-layout { display: flex; flex: 1; overflow: hidden; }
-
-    .canvas-area {
-      flex: 1; display: flex; justify-content: center; align-items: center;
-      padding: 2rem; background: radial-gradient(circle at center, #252538, #1a1a2e);
-      position: relative;
-    }
-
-    .main-view {
-      background: rgba(0,0,0,0.2); border: 1px solid var(--border);
-      border-radius: 16px; padding: 1rem; display: flex; justify-content: center;
-      align-items: center; box-shadow: 0 8px 32px rgba(0,0,0,0.3);
-      position: relative;
-    }
-
-    svg { display: block; max-width: 100%; height: auto; }
-
-    .drop-overlay {
-      position: absolute; inset: 0;
-      background: rgba(110, 168, 255, 0.15);
-      border: 3px dashed var(--accent); border-radius: 16px;
-      display: none; justify-content: center; align-items: center;
-      font-size: 1.2rem; font-weight: 600; color: var(--accent);
-      pointer-events: none; z-index: 10;
-    }
-    .canvas-area.dragging .drop-overlay { display: flex; }
-
-    .controls-panel {
-      width: 340px; background: var(--panel);
-      border-left: 1px solid var(--border); padding: 1.5rem;
-      overflow-y: auto; display: flex; flex-direction: column;
-      gap: 1.5rem; flex-shrink: 0;
-    }
-    .panel-section { border-bottom: 1px solid var(--border); padding-bottom: 1.5rem; }
-    .panel-section:last-child { border-bottom: none; }
-    .panel-title {
-      font-size: 0.85rem; font-weight: 700; margin: 0 0 0.75rem 0;
-      color: #fff; text-transform: uppercase; letter-spacing: 0.5px;
-    }
-    .control-group { display: flex; flex-direction: column; gap: 0.25rem; margin-bottom: 0.75rem; }
-    .control-group label {
-      font-size: 0.75rem; color: #94a3b8;
-      display: flex; justify-content: space-between;
-    }
-    .value-display { color: var(--accent); font-family: monospace; font-weight: 600; }
-    input[type="range"] { width: 100%; cursor: pointer; accent-color: var(--accent); height: 4px; }
-    .btn-row { display: flex; gap: 0.5rem; margin-top: 0.5rem; }
-    .btn {
-      flex: 1; padding: 0.6rem; background-color: rgba(255,255,255,0.08);
-      color: var(--text); border: 1px solid var(--border); border-radius: 8px;
-      font-size: 0.85rem; font-weight: 500; cursor: pointer; transition: all 0.2s;
-    }
-    .btn:hover { background-color: rgba(255,255,255,0.15); }
-    .btn-primary { background-color: var(--accent); color: #fff; border: none; }
-    .btn-primary:hover { background-color: #5a92e0; }
-    .btn-danger {
-      background-color: rgba(239, 68, 68, 0.15); color: #f87171;
-      border-color: rgba(239, 68, 68, 0.3);
-    }
-    .btn-danger:hover { background-color: rgba(239, 68, 68, 0.25); }
-
-    .view-presets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-    .view-presets .btn { font-size: 0.75rem; padding: 0.5rem 0.2rem; text-align: center; }
-    .view-presets .btn.active {
-      background-color: var(--accent); color: #fff; border-color: var(--accent);
-    }
-    .group-h {
-      font-size: 0.7rem; font-weight: 700; color: var(--accent);
-      margin: 1rem 0 0.5rem 0; padding-bottom: 4px;
-      border-bottom: 1px dashed var(--border);
-    }
-
-    .bg-file-row { display: flex; gap: 0.5rem; align-items: center; margin-bottom: 0.75rem; }
-    .bg-file-name {
-      flex: 1; font-size: 0.75rem; color: #94a3b8;
-      overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-style: italic;
-    }
-    .bg-file-name.has-file { color: var(--accent); font-style: normal; }
-    .bg-hint { font-size: 0.7rem; color: #64748b; margin: 0.5rem 0 0 0; line-height: 1.4; }
-
-    .toggle-row {
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 0.4rem 0; font-size: 0.8rem;
-    }
-    .toggle-row input[type="checkbox"] {
-      width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer;
-    }
-
-    @media (max-width: 800px) {
-      .main-layout { flex-direction: column; }
-      .controls-panel {
-        width: 100%; border-left: none; border-top: 1px solid var(--border);
-        max-height: 45vh;
-      }
-      .canvas-area { padding: 1rem; }
-    }
-  </style>
+  <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 
   <header>
     <h1>🧠 Голова Лумиса: Профиль</h1>
-    <button class="btn btn-primary" id="downloadSvgBtn" style="flex: 0 0 auto; padding: 0.5rem 1rem;">Скачать SVG</button>
+    <button class="btn btn-primary" id="downloadSvgBtn" style="flex:0 0 auto; padding:.5rem 1rem;">Скачать SVG</button>
   </header>
 
   <div class="main-layout">
@@ -146,820 +21,104 @@
           <defs id="defs-layer"></defs>
           <g id="bgLayer">
             <image id="bgImage" href="" x="-300" y="-300" width="600" height="600"
-                   preserveAspectRatio="xMidYMid meet" style="display: none;" />
+                   preserveAspectRatio="xMidYMid meet" style="display:none;"/>
           </g>
           <g id="layer-sphere"></g>
           <g id="layer-eyes"></g>
           <g id="layer-main"></g>
           <g id="layer-points"></g>
+          <g id="layer-editor"></g>
         </svg>
       </div>
     </div>
 
     <div class="controls-panel">
+      <!-- Подложка -->
       <div class="panel-section">
         <div class="panel-title">🖼️ Подложка</div>
         <div class="bg-file-row">
           <button class="btn" id="bgPickBtn">Выбрать файл</button>
           <span class="bg-file-name" id="bgFileName">Нет файла</span>
-          <button class="btn btn-danger" id="bgRemoveBtn" style="flex: 0 0 auto; padding: 0.4rem 0.7rem;" title="Удалить">×</button>
+          <button class="btn btn-danger" id="bgRemoveBtn" style="flex:0 0 auto; padding:.4rem .7rem;">×</button>
           <input type="file" id="bgFileInput" accept="image/*" hidden>
         </div>
-        <div class="control-group">
-          <label>Прозрачность: <span class="value-display" id="val-bgOpacity">0.50</span></label>
-          <input type="range" id="bgOpacity" min="0" max="1" step="0.05" value="0.5">
-        </div>
-        <div class="control-group">
-          <label>Масштаб: <span class="value-display" id="val-bgScale">1.00</span></label>
-          <input type="range" id="bgScale" min="0.2" max="3.0" step="0.05" value="1.0">
-        </div>
-        <div class="control-group">
-          <label>Смещение X: <span class="value-display" id="val-bgX">0</span></label>
-          <input type="range" id="bgX" min="-300" max="300" step="1" value="0">
-        </div>
-        <div class="control-group">
-          <label>Смещение Y: <span class="value-display" id="val-bgY">0</span></label>
-          <input type="range" id="bgY" min="-300" max="300" step="1" value="0">
-        </div>
-        <p class="bg-hint">💡 Также можно перетащить изображение на холст или вставить через Ctrl+V</p>
+        <div class="control-group"><label>Прозрачность: <span class="value-display" id="val-bgOpacity">0.50</span></label><input type="range" id="bgOpacity" min="0" max="1" step="0.05" value="0.5"></div>
+        <div class="control-group"><label>Масштаб: <span class="value-display" id="val-bgScale">1.00</span></label><input type="range" id="bgScale" min="0.2" max="3.0" step="0.05" value="1.0"></div>
+        <div class="control-group"><label>Смещение X: <span class="value-display" id="val-bgX">0</span></label><input type="range" id="bgX" min="-300" max="300" step="1" value="0"></div>
+        <div class="control-group"><label>Смещение Y: <span class="value-display" id="val-bgY">0</span></label><input type="range" id="bgY" min="-300" max="300" step="1" value="0"></div>
       </div>
 
+      <!-- Ракурс -->
       <div class="panel-section">
         <div class="panel-title">Быстрый ракурс</div>
-        <div class="view-presets" style="grid-template-columns: repeat(3, 1fr);">
-          <button class="btn" onclick="setViewAngle(0, 0, 0)">Анфас</button>
-          <button class="btn" onclick="setViewAngle(0, -90, 0, -270)">Профиль</button>
-          <button class="btn" onclick="setViewAngle(0, -45, 0, -135)">3/4</button>
+        <div class="view-presets" style="grid-template-columns:repeat(3,1fr);">
+          <button class="btn" data-angle="0,0,0">Анфас</button>
+          <button class="btn" data-angle="0,-90,0,-270">Профиль</button>
+          <button class="btn" data-angle="0,-45,0,-135">3/4</button>
         </div>
       </div>
 
+      <!-- Отображение -->
       <div class="panel-section">
         <div class="panel-title">⚙️ Отображение</div>
-        <div class="toggle-row">
-          <span>Показывать сферу</span>
-          <input type="checkbox" id="showSphere">
-        </div>
-        <div class="toggle-row">
-          <span>Показывать точки</span>
-          <input type="checkbox" id="showPoints">
-        </div>
-        <div class="toggle-row">
-          <span>Показывать подписи</span>
-          <input type="checkbox" id="showLabels" checked>
-        </div>
-        <div class="toggle-row">
-          <span>Показывать сетку глаз</span>
-          <input type="checkbox" id="showGrid">
-        </div>
+        <div class="toggle-row"><span>Показывать сферу</span><input type="checkbox" id="showSphere"></div>
+        <div class="toggle-row"><span>Показывать точки</span><input type="checkbox" id="showPoints"></div>
+        <div class="toggle-row"><span>Показывать подписи</span><input type="checkbox" id="showLabels" checked></div>
+        <div class="toggle-row"><span>Показывать сетку глаз</span><input type="checkbox" id="showGrid"></div>
       </div>
 
+      <!-- Редактор глаза -->
       <div class="panel-section">
-        <div class="panel-title">Пресеты формы</div>
-        <div class="view-presets">
-          <button class="btn active" onclick="setPreset('standard')">Стандарт</button>
-          <button class="btn" onclick="setPreset('youth')">Юноша</button>
-          <button class="btn" onclick="setPreset('girl')">Девушка</button>
-          <button class="btn" onclick="setPreset('child')">Ребёнок</button>
+        <div class="panel-title">👁️ Редактор глаза <span id="appliedBadge" class="status-badge applied" style="display:none;">Применено</span></div>
+        <div class="btn-row"><button class="btn btn-primary" id="eyeEditorToggle">✏️ Рисовать глаз</button></div>
+        <div class="btn-row">
+          <button class="btn btn-success" id="applyEyeBtn">✓ Применить</button>
+          <button class="btn" id="resetEyeToDefaultBtn">↺ Стандарт</button>
+        </div>
+        <div id="eyeEditorPanel" style="display:none;">
+          <div class="eye-editor">
+            <div class="eye-editor-title">Форма глаза</div>
+            <div class="control-group"><label>Количество точек: <span class="value-display" id="val-pointCount">4</span></label><input type="range" id="pointCount" min="3" max="6" step="1" value="4"></div>
+            <div class="point-controls" id="pointControls"></div>
+            <div class="eye-editor-title" style="margin-top:1rem;">Пресеты</div>
+            <div class="control-group">
+              <input type="text" id="presetName" placeholder="Название пресета">
+            </div>
+            <div class="btn-row"><button class="btn btn-success btn-small" id="savePresetBtn">Сохранить</button></div>
+            <div id="presetList" style="margin-top:.75rem;"></div>
+          </div>
         </div>
       </div>
 
+      <!-- Пресеты головы -->
+      <div class="panel-section">
+        <div class="panel-title">Пресеты формы головы</div>
+        <div class="view-presets">
+          <button class="btn active" data-preset="standard">Стандарт</button>
+          <button class="btn" data-preset="youth">Юноша</button>
+          <button class="btn" data-preset="girl">Девушка</button>
+          <button class="btn" data-preset="child">Ребёнок</button>
+        </div>
+      </div>
+
+      <!-- 3D вращение -->
       <div class="panel-section">
         <div class="panel-title">3D Вращение</div>
-        <div class="control-group">
-          <label>α (вокруг X, крен): <span class="value-display" id="val-ax">0°</span></label>
-          <input type="range" id="ax" min="0" max="360" value="0">
-        </div>
-        <div class="control-group">
-          <label>β (вокруг Y, поворот): <span class="value-display" id="val-ay">0°</span></label>
-          <input type="range" id="ay" min="0" max="360" value="0">
-        </div>
-        <div class="control-group">
-          <label>γ (вокруг Z, наклон): <span class="value-display" id="val-az">0°</span></label>
-          <input type="range" id="az" min="0" max="360" value="0">
-        </div>
-        <div class="btn-row">
-          <button class="btn" id="resetRotBtn">Сброс вращения</button>
-        </div>
+        <div class="control-group"><label>α: <span class="value-display" id="val-ax">0°</span></label><input type="range" id="ax" min="0" max="360" value="0"></div>
+        <div class="control-group"><label>β: <span class="value-display" id="val-ay">0°</span></label><input type="range" id="ay" min="0" max="360" value="0"></div>
+        <div class="control-group"><label>γ: <span class="value-display" id="val-az">0°</span></label><input type="range" id="az" min="0" max="360" value="0"></div>
+        <div class="btn-row"><button class="btn" id="resetRotBtn">Сброс вращения</button></div>
       </div>
 
+      <!-- Параметры формы -->
       <div class="panel-section">
-        <div class="panel-title">Параметры формы</div>
+        <div class="panel-title">Параметры формы головы</div>
         <div id="head-controls"></div>
-        <button class="btn" id="resetHeadBtn" style="width: 100%; margin-top: 1rem;">Сбросить форму</button>
+        <button class="btn" id="resetHeadBtn" style="width:100%; margin-top:1rem;">Сбросить форму</button>
       </div>
     </div>
   </div>
 
-  <script>
-    // ==========================================
-    // 1. МАТЕМАТИКА 3D ВРАЩЕНИЯ
-    // ==========================================
-    function rotX(p, a) { const c = Math.cos(a), s = Math.sin(a); return [p[0], p[1]*c - p[2]*s, p[1]*s + p[2]*c]; }
-    function rotY(p, a) { const c = Math.cos(a), s = Math.sin(a); return [p[0]*c + p[2]*s, p[1], -p[0]*s + p[2]*c]; }
-    function rotZ(p, a) { const c = Math.cos(a), s = Math.sin(a); return [p[0]*c - p[1]*s, p[0]*s + p[1]*c, p[2]]; }
-    function transformPoint(p, ax, ay, az) {
-      let r = rotX(p, ax); r = rotY(r, ay); r = rotZ(r, az); return r;
-    }
-
-    // ==========================================
-    // 2. ЯДРО ГЕНЕРАЦИИ ГОЛОВЫ ЛУМИСА
-    // ==========================================
-    const SHAPE_PARAMS = [
-      { key: 'cut',        label: 'Ширина головы',           min: 0.4,  max: 0.95, step: 0.01, def: 0.73, group: 'Голова (сфера)' },
-      { key: 'top',        label: 'Высота макушки',          min: 0.8,  max: 1.4,  step: 0.01, def: 1.0,  group: 'Голова (сфера)' },
-      { key: 'back',       label: 'Выступ затылка',          min: 0.8,  max: 1.4,  step: 0.01, def: 1.0,  group: 'Голова (сфера)' },
-      { key: 'r0',         label: '③ Размер круга',          min: 0.3,  max: 0.95, step: 0.01, def: 0.68, group: 'Голова (сфера)' },
-      { key: 'eye',        label: '② Уровень глаз',          min: -0.9, max: 0.9,  step: 0.01, def: 0.0,  group: 'Лицо' },
-      { key: 'forehead',   label: '④ Линия волос',           min: 0.3,  max: 1.4,  step: 0.01, def: 1.0,  group: 'Лицо' },
-      { key: 'nose_front', label: 'Нос: выступ',             min: -2.5, max: -0.5, step: 0.01, def: -1.7, group: 'Лицо' },
-      { key: 'nose_z',     label: 'Нос: высота',             min: -1.0, max: 0.5,  step: 0.01, def: -0.3, group: 'Лицо' },
-      { key: 'eye_rect_w', label: 'Ширина прямоугольника',   min: 0.05, max: 0.4,  step: 0.01, def: 0.4,  group: 'Глаза' },
-      { key: 'eye_rect_h', label: 'Высота прямоугольника',   min: 0.05, max: 0.4,  step: 0.01, def: 0.4,  group: 'Глаза' },
-      { key: 'eye_y_off',  label: 'Смещение по высоте',      min: -0.5, max: 0.5,  step: 0.01, def: 0.0,  group: 'Глаза' },
-      { key: 'iris_w',     label: 'Радужка: ширина',         min: 0.05, max: 0.95, step: 0.01, def: 0.35, group: 'Глаза' },
-      { key: 'iris_h',     label: 'Радужка: высота',         min: 0.05, max: 0.95, step: 0.01, def: 0.35, group: 'Глаза' },
-      { key: 'pupil_w',    label: 'Зрачок: ширина',          min: 0.05, max: 0.95, step: 0.01, def: 0.5,  group: 'Глаза' },
-      { key: 'pupil_h',    label: 'Зрачок: высота',          min: 0.05, max: 0.95, step: 0.01, def: 0.5,  group: 'Глаза' },
-      { key: 'jaw_start',  label: 'Ⓐ Начало челюсти',        min: -60,  max: 60,   step: 1,    def: 0,    group: 'Челюсть', unit: '°' },
-      { key: 'jaw_len',    label: '⑦ Длина челюсти',         min: 0,    max: 1.2,  step: 0.01, def: 0.4,  group: 'Челюсть' },
-      { key: 'jaw_tilt',   label: '⑦ Наклон челюсти',        min: -40,  max: 70,   step: 1,    def: 10,   group: 'Челюсть', unit: '°' },
-      { key: 'jaw_x',      label: 'Ⓑ Ширина скулы',          min: 0.2,  max: 0.95, step: 0.01, def: 0.62, group: 'Челюсть' },
-      { key: 'chin_len',   label: 'Ⓒ Высота подбородка',     min: 0.5,  max: 1.5,  step: 0.01, def: 1.0,  group: 'Подбородок' },
-      { key: 'chin_front', label: 'Ⓒ Выступ подбородка',     min: 0.4,  max: 1.4,  step: 0.01, def: 0.85, group: 'Подбородок' },
-      { key: 'chin_w',     label: 'Ⓒ Ширина подбородка',     min: 0.03, max: 0.6,  step: 0.01, def: 0.22, group: 'Подбородок' },
-      { key: 'chin_round', label: 'Ⓒ Скругление подбородка', min: 0,    max: 1,    step: 0.01, def: 0.5,  group: 'Подбородок' },
-    ];
-
-    const PRESETS = {
-      standard: { r0: 0.68, eye: 0.0,   jaw_len: 0.40, jaw_x: 0.62, chin_len: 1.0,  chin_w: 0.22 },
-      youth:    { r0: 0.70, eye: -0.1,  jaw_len: 0.45, jaw_x: 0.60, chin_len: 1.05, chin_w: 0.18 },
-      girl:     { r0: 0.64, eye: -0.35, jaw_len: 0.30, jaw_x: 0.55, chin_len: 0.85, chin_w: 0.16 },
-      child:    { r0: 0.58, eye: -0.6,  jaw_len: 0.20, jaw_x: 0.60, chin_len: 0.65, chin_w: 0.25 },
-    };
-
-    let headParams = {};
-    function defaultShape() { const s = {}; for (const p of SHAPE_PARAMS) s[p.key] = p.def; return s; }
-    headParams = defaultShape();
-
-    const rad = (d) => (d * Math.PI) / 180;
-    const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-    const len = (a) => Math.hypot(a[0], a[1], a[2]);
-    const norm = (a) => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
-    const mirror = (a) => [-a[0], a[1], a[2]];
-
-    function makeBall({ cut, r0, top = 1, back = 1 }) {
-      const width = cut / Math.sqrt(1 - r0 * r0);
-      const sy = (y) => (y > 0 ? back : 1);
-      const sz = (z) => (z > 0 ? top : 1);
-      return {
-        width, cut, r0, top, back, sy, sz,
-        stretch: (x, y, z) => [x, y * sy(y), z * sz(z)],
-        normal: (x, y, z) => norm([x / (width * width), y / (sy(y) ** 2), z / (sz(z) ** 2)]),
-      };
-    }
-
-    function rounded(items, radius) {
-      const pts0 = [];
-      for (const it of items) if (!pts0.length || len(sub(it.p, pts0[pts0.length - 1].p)) > 1e-6) pts0.push(it);
-      if (pts0.length < 3) return { pts: pts0.map((it) => it.p), corners: [] };
-      const out = [pts0[0].p]; const corners = [];
-      for (let i = 1; i < pts0.length - 1; i++) {
-        const P = pts0[i - 1].p, V = pts0[i].p, N = pts0[i + 1].p;
-        const kk = pts0[i].k ?? 0;
-        const d1 = sub(V, P), d2 = sub(N, V);
-        const L1 = len(d1), L2 = len(d2), u1 = norm(d1), u2 = norm(d2);
-        const cos = Math.max(-1, Math.min(1, u1[0] * u2[0] + u1[1] * u2[1] + u1[2] * u2[2]));
-        const turn = Math.acos(cos);
-        if (turn < 1e-3) { out.push(V); corners.push({ v: V, p: V }); continue; }
-        const base = radius * Math.tan(Math.min(turn, Math.PI * 0.95) / 2);
-        const t1 = Math.min(Math.max(base, kk * 0.5 * L1), L1 * 0.5);
-        const t2 = Math.min(Math.max(base, kk * 0.5 * L2), L2 * 0.5);
-        const T1 = [V[0] - u1[0] * t1, V[1] - u1[1] * t1, V[2] - u1[2] * t1];
-        const T2 = [V[0] + u2[0] * t2, V[1] + u2[1] * t2, V[2] + u2[2] * t2];
-        const STEPS = 2 * (3 + Math.round(kk * 9));
-        for (let j = 0; j <= STEPS; j++) {
-          const s = j / STEPS, a = (1 - s) * (1 - s), b = 2 * s * (1 - s), c = s * s;
-          out.push([a * T1[0] + b * V[0] + c * T2[0], a * T1[1] + b * V[1] + c * T2[1], a * T1[2] + b * V[2] + c * T2[2]]);
-        }
-        corners.push({ v: V, p: [0.25 * T1[0] + 0.5 * V[0] + 0.25 * T2[0], 0.25 * T1[1] + 0.5 * V[1] + 0.25 * T2[1], 0.25 * T1[2] + 0.5 * V[2] + 0.25 * T2[2]] });
-      }
-      out.push(pts0[pts0.length - 1].p);
-      return { pts: out, corners };
-    }
-
-    function catmullRom(points, stepsPerSegment = 20) {
-      const pts = [];
-      const n = points.length;
-      if (n < 2) return points.slice();
-      const ext = [points[0], ...points, points[n - 1]];
-      for (let i = 1; i < ext.length - 2; i++) {
-        const p0 = ext[i - 1], p1 = ext[i], p2 = ext[i + 1], p3 = ext[i + 2];
-        for (let j = 0; j < stepsPerSegment; j++) {
-          const t = j / stepsPerSegment;
-          const t2 = t * t, t3 = t2 * t;
-          const u = 0.5 * (2*p1[0] + (-p0[0]+p2[0])*t + (2*p0[0]-5*p1[0]+4*p2[0]-p3[0])*t2 + (-p0[0]+3*p1[0]-3*p2[0]+p3[0])*t3);
-          const v = 0.5 * (2*p1[1] + (-p0[1]+p2[1])*t + (2*p0[1]-5*p1[1]+4*p2[1]-p3[1])*t2 + (-p0[1]+3*p1[1]-3*p2[1]+p3[1])*t3);
-          pts.push([u, v]);
-        }
-      }
-      pts.push(points[n - 1]);
-      return pts;
-    }
-
-    function buildHead(input, lift = 0) {
-      const s = input;
-      const ball = makeBall(s);
-      const { width, cut, r0, stretch, normal } = ball;
-      const zEye = s.eye * r0;
-      const zHair = Math.min(s.forehead * r0, 0.98 * s.top);
-      const zNose = -r0;
-      const zChin = -r0 - r0 * s.chin_len;
-      const xPlane = cut + lift;
-
-      const surf = (p) => { const n = normal(...p); return [p[0] + n[0] * lift, p[1] + n[1] * lift, p[2] + n[2] * lift]; };
-      const rim = (t, x = xPlane) => { const [, y, z] = stretch(0, r0 * Math.cos(t), r0 * Math.sin(t)); return [x, y, z]; };
-
-      const lines = [];
-      const add = (id, color, pts, closed = false, taperStart = 1, taperEnd = 1) =>
-        lines.push({ id, color, closed, pts, taperStart, taperEnd });
-
-      const points = [];
-      const addPoint = (name, p, color = '#ffdd00') => points.push({ name, p, color });
-
-      const ring = (z) => {
-        const zu = z / ball.sz(z);
-        const rho = Math.sqrt(Math.max(0, 1 - zu * zu));
-        const half = width * rho;
-        const at = (t) => surf(stretch(half * Math.cos(t), rho * Math.sin(t), zu));
-        if (half <= cut * (1 + 1e-6)) {
-          const pts = [];
-          for (let i = 0; i < 128; i++) pts.push(at((i / 128) * Math.PI * 2));
-          return [{ pts, closed: true }];
-        }
-        const t0 = Math.acos(Math.min(1, Math.max(-1, cut / half)));
-        const arc = (a, b) => {
-          const n = Math.max(8, Math.round((128 * (b - a)) / (Math.PI * 2)));
-          const pts = [];
-          for (let i = 0; i <= n; i++) pts.push(at(a + ((b - a) * i) / n));
-          return { pts, closed: false };
-        };
-        return [arc(-Math.PI + t0, -t0), arc(t0, Math.PI - t0)];
-      };
-
-      const pts1 = [];
-      for (let i = 0; i < 128; i++) {
-        const t = (i / 128) * Math.PI * 2;
-        pts1.push(surf(stretch(0, Math.cos(t), Math.sin(t))));
-      }
-      add('1', 'red', pts1, true);
-
-      for (const [id, color, z] of [['2', 'red', zEye], ['4', 'blue', zHair], ['5', 'blue', zNose]]) {
-        const parts = ring(z);
-        for (const part of parts) add(id, color, part.pts, part.closed);
-      }
-
-      for (const sx of [1, -1]) {
-        const x = sx * xPlane;
-        const circle = [];
-        for (let i = 0; i < 128; i++) circle.push(rim((i / 128) * Math.PI * 2, x));
-        add('3', 'red', circle, true);
-        add('3', 'red', [rim(Math.PI / 2, x), rim(-Math.PI / 2, x)]);
-        add('3', 'red', [rim(Math.PI, x), rim(0, x)]);
-      }
-
-      const A = rim(rad(-90 - s.jaw_start));
-      const tilt = rad(s.jaw_tilt);
-      const B = [s.jaw_x, A[1] - s.jaw_len * Math.sin(tilt), A[2] - s.jaw_len * Math.cos(tilt)];
-      const Cf = [s.chin_w, -s.chin_front, zChin];
-      const k = s.chin_round;
-
-      const jaw = rounded([
-        { p: A }, { p: B, k: 0 }, { p: Cf, k },
-        { p: mirror(Cf), k }, { p: mirror(B), k: 0 }, { p: mirror(A) },
-      ], 0.05);
-      add('7', 'blue', jaw.pts);
-
-      let closestToCf = jaw.pts[0];
-      let minDist = Infinity;
-      for (const pt of jaw.pts) { const d = len(sub(pt, Cf)); if (d < minDist) { minDist = d; closestToCf = pt; } }
-      const CfR = closestToCf;
-      const CfL = mirror(CfR);
-
-      const zEyeU = zEye / ball.sz(zEye);
-      const eyeEdge = [xPlane, -Math.sqrt(Math.max(0, r0 * r0 - zEyeU * zEyeU)), zEye];
-      add('8', 'blue', [CfR, eyeEdge]);
-      add('8', 'blue', [CfL, mirror(eyeEdge)]);
-
-      const zPer = zEye + -0.5;
-      const zPerU = zPer / ball.sz(zPer);
-      const yPerU = -Math.sqrt(Math.max(0, 1 - zPerU * zPerU));
-      const pPer_1 = surf(stretch(0, yPerU, zPerU));
-      const pPer_2 = [0, -1.3 * r0, zNose - 0.05 * r0];
-      const pNose = [0, s.nose_front * r0, zNose + s.nose_z * r0];
-      const pChin = [0, -s.chin_front, zChin];
-
-      addPoint('Переносица_1', pPer_1, '#ffdd00');
-      addPoint('Переносица_2', pPer_2, '#ff8800');
-      addPoint('Нос', pNose, '#ff8800');
-      addPoint('Подбородок', pChin, '#ff8800');
-      addPoint('Макушка', [0, 0, r0 * s.top], '#a78bfa');
-      addPoint('Затылок', [0, r0 * s.back, 0], '#a78bfa');
-      addPoint('Центр глаз', [0, -r0, zEye], '#22d3ee');
-      addPoint('Угол челюсти', A, '#22d3ee');
-      addPoint('Скула', B, '#22d3ee');
-
-      const centerProfile = rounded([
-        { p: pPer_1, k: 0.8 },
-        { p: pPer_2, k: 0 },
-        { p: pNose,  k: 0 },
-        { p: pChin,  k: 0.4 }
-      ], 0.015);
-      add('6', 'red', centerProfile.pts);
-
-      // ============================================================
-      // ⑨ ГЛАЗА
-      // ============================================================
-      const eyeW = s.eye_rect_w * r0;
-      const eyeH = s.eye_rect_h * r0;
-      const gap = eyeW / 2;
-      const zEyeOff = zEye + s.eye_y_off * r0;
-
-      const localTo3D = (u, v, sideSign) => {
-        const xLocal = sideSign * (gap + u);
-        const zLocal = zEyeOff - eyeH / 2 + v;
-        const zu = zLocal / ball.sz(zLocal);
-        const rho = Math.sqrt(Math.max(0, 1 - zu * zu));
-        const xMax = width * rho;
-        if (xMax < 1e-6) return surf(stretch(0, -1, zu));
-        const cu = Math.max(-1, Math.min(1, xLocal / xMax));
-        const yUnit = -Math.sqrt(Math.max(0, 1 - cu * cu)) * rho;
-        return surf(stretch(xLocal, yUnit, zu));
-      };
-
-      const curveLocal = (u0, v0, u1, v1, uCtrl, vCtrl, steps = 24) => {
-        const pts = [];
-        for (let i = 0; i <= steps; i++) {
-          const t = i / steps, mt = 1 - t;
-          const u = mt*mt*u0 + 2*mt*t*uCtrl + t*t*u1;
-          const v = mt*mt*v0 + 2*mt*t*vCtrl + t*t*v1;
-          pts.push([u, v]);
-        }
-        return pts;
-      };
-      const straightAsCurve = (u0, v0, u1, v1, steps = 40) =>
-        curveLocal(u0, v0, u1, v1, (u0 + u1) / 2, (v0 + v1) / 2, steps);
-
-      const buildGrid = (sideSign) => {
-        const COLS = 3, ROWS = 2;
-        add('10', 'green', [
-          localTo3D(0, 0, sideSign), localTo3D(eyeW, 0, sideSign),
-          localTo3D(eyeW, eyeH, sideSign), localTo3D(0, eyeH, sideSign),
-        ], true);
-        for (let i = 1; i < COLS; i++) {
-          const u = (i / COLS) * eyeW;
-          add('10', 'green', [localTo3D(u, 0, sideSign), localTo3D(u, eyeH, sideSign)]);
-        }
-        for (let j = 1; j < ROWS; j++) {
-          const v = (j / ROWS) * eyeH;
-          add('10', 'green', [localTo3D(0, v, sideSign), localTo3D(eyeW, v, sideSign)]);
-        }
-      };
-
-      const W = eyeW, H = eyeH;
-      const leftSegments = [];
-      leftSegments.push({ seg: straightAsCurve(0, 0, W, 0, 40), taperStart: 0, taperEnd: 1 });
-      const upperCurve = catmullRom([[W, 0], [W, H / 2], [W / 3, H], [0, H / 2]], 20);
-      leftSegments.push({ seg: upperCurve, taperStart: 1, taperEnd: 0 });
-
-      leftSegments.forEach(({ seg, taperStart, taperEnd }) => {
-        const pts3d = seg.map(([u, v]) => localTo3D(u, v, -1));
-        add('11', 'red', pts3d, false, taperStart, taperEnd);
-      });
-      leftSegments.forEach(({ seg, taperStart, taperEnd }) => {
-        const mirrored = seg.map(([u, v]) => localTo3D(u, v, +1)).reverse();
-        add('11', 'red', mirrored, false, taperEnd, taperStart);
-      });
-
-      buildGrid(+1);
-      buildGrid(-1);
-
-      // ============================================================
-      // Контур линии глаза для маски
-      // Идём по часовой: нижнее веко слева направо → правая вертикаль →
-      // верхняя кривая справа налево → левая вертикаль вниз.
-      // ============================================================
-      const eyeOutline = (sideSign) => {
-        const lower = leftSegments[0].seg; // (0,0) → (W,0)
-        const upper = leftSegments[1].seg; // (W,0) → (W,H/2) → (W/3,H) → (0,H/2)
-        const pts = [];
-
-        // 1. Нижнее веко слева направо: (0,0) → (W,0)
-        for (const [u, v] of lower) pts.push(localTo3D(u, v, sideSign));
-
-        // 2. Верхняя кривая справа налево (пропускаем первую (W,0), чтобы не дублировать)
-        //    upper.slice(1) даёт: (W,H/2), ..., (0,H/2)
-        //    reverse → (0,H/2), ..., (W,H/2)
-        const upperRev = upper.slice(1).reverse();
-        for (const [u, v] of upperRev) pts.push(localTo3D(u, v, sideSign));
-
-        // 3. Левая вертикаль: (0,H/2) → (0,0)
-        const N = 10;
-        for (let i = 1; i <= N; i++) {
-          const v = (H / 2) * (1 - i / N);
-          pts.push(localTo3D(0, v, sideSign));
-        }
-
-        return pts;
-      };
-
-      // Радужка и зрачок
-      const irisRX = (W / 2) * s.iris_w;
-      const irisRY = (H / 2) * s.iris_h;
-      const pupilRX = irisRX * s.pupil_w;
-      const pupilRY = irisRY * s.pupil_h;
-
-      const ellipsePts = (sideSign, rx, ry) => {
-        const pts = [];
-        const N = 48;
-        for (let i = 0; i <= N; i++) {
-          const t = (i / N) * Math.PI * 2;
-          const u = W / 2 + Math.cos(t) * rx;
-          const v = H / 2 + Math.sin(t) * ry;
-          pts.push(localTo3D(u, v, sideSign));
-        }
-        return pts;
-      };
-
-      const eyes = {};
-      eyes.left  = { iris: ellipsePts(-1, irisRX, irisRY), pupil: ellipsePts(-1, pupilRX, pupilRY), outline: eyeOutline(-1) };
-      eyes.right = { iris: ellipsePts(+1, irisRX, irisRY), pupil: ellipsePts(+1, pupilRX, pupilRY), outline: eyeOutline(+1) };
-
-      return { lines, points, sphereSamples: [], eyes };
-    }
-
-    // ==========================================
-    // 3. РЕНДЕРИНГ
-    // ==========================================
-    const NS = 'http://www.w3.org/2000/svg';
-    const F = 600;
-    const LOOMIS_SCALE = 160;
-
-    function mapLoomisTo3D(p) { return [p[0] * LOOMIS_SCALE, -p[2] * LOOMIS_SCALE, p[1] * LOOMIS_SCALE]; }
-
-    function project(pts3d, ax, ay, az) {
-      return pts3d.map(p => {
-        const p3d = transformPoint(mapLoomisTo3D(p), ax, ay, az);
-        const s = F / (F + p3d[2]);
-        return [p3d[0] * s, p3d[1] * s];
-      });
-    }
-
-    function pointsToPath(pts2d, closed = false) {
-      let d = '';
-      pts2d.forEach((p, i) => { d += (i === 0 ? 'M' : 'L') + p[0].toFixed(2) + ',' + p[1].toFixed(2); });
-      if (closed) d += 'Z';
-      return d;
-    }
-
-    function render() {
-      const ax = (parseFloat(document.getElementById('ax').value) * Math.PI) / 180;
-      const ay = (parseFloat(document.getElementById('ay').value) * Math.PI) / 180;
-      const az = (parseFloat(document.getElementById('az').value) * Math.PI) / 180;
-
-      document.getElementById('layer-main').innerHTML = '';
-      document.getElementById('layer-points').innerHTML = '';
-      document.getElementById('layer-sphere').innerHTML = '';
-      document.getElementById('layer-eyes').innerHTML = '';
-      document.getElementById('defs-layer').innerHTML = '';
-
-      const head = buildHead(headParams, 0);
-      const COLORS = { red: '#f03e6e', blue: '#3b7cff', green: '#22c55e' };
-
-      // Заливка сферы
-      if (document.getElementById('showSphere').checked && head.sphereSamples) {
-        const screenPts = head.sphereSamples.map(p => {
-          const p3d = transformPoint(mapLoomisTo3D(p), ax, ay, az);
-          const s = F / (F + p3d[2]);
-          return [p3d[0] * s, p3d[1] * s];
-        });
-        screenPts.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-        const cross = (o, a, b) => (a[0]-o[0])*(b[1]-o[1]) - (a[1]-o[1])*(b[0]-o[0]);
-        const lower = [];
-        for (const p of screenPts) {
-          while (lower.length >= 2 && cross(lower[lower.length-2], lower[lower.length-1], p) <= 0) lower.pop();
-          lower.push(p);
-        }
-        const upper = [];
-        for (let i = screenPts.length - 1; i >= 0; i--) {
-          const p = screenPts[i];
-          while (upper.length >= 2 && cross(upper[upper.length-2], upper[upper.length-1], p) <= 0) upper.pop();
-          upper.push(p);
-        }
-        const hull = lower.slice(0, -1).concat(upper.slice(0, -1));
-        if (hull.length > 2) {
-          const path = document.createElementNS(NS, 'path');
-          path.setAttribute('d', pointsToPath(hull, true));
-          path.setAttribute('fill', '#d4ccdc');
-          path.setAttribute('fill-opacity', '0.55');
-          path.setAttribute('stroke', 'none');
-          document.getElementById('layer-sphere').appendChild(path);
-        }
-      }
-
-      // Радужка и зрачок с маской по контуру линии глаза
-      if (head.eyes) {
-        const defs = document.getElementById('defs-layer');
-        const eyesLayer = document.getElementById('layer-eyes');
-
-        for (const side of ['left', 'right']) {
-          const eye = head.eyes[side];
-          const outline2d = project(eye.outline, ax, ay, az);
-          const iris2d = project(eye.iris, ax, ay, az);
-          const pupil2d = project(eye.pupil, ax, ay, az);
-
-          const maskId = `mask-${side}`;
-          const mask = document.createElementNS(NS, 'mask');
-          mask.setAttribute('id', maskId);
-          mask.setAttribute('maskUnits', 'userSpaceOnUse');
-          mask.setAttribute('x', -1000); mask.setAttribute('y', -1000);
-          mask.setAttribute('width', 2000); mask.setAttribute('height', 2000);
-          const maskPath = document.createElementNS(NS, 'path');
-          maskPath.setAttribute('d', pointsToPath(outline2d, true));
-          maskPath.setAttribute('fill', 'white');
-          mask.appendChild(maskPath);
-          defs.appendChild(mask);
-
-          const irisPath = document.createElementNS(NS, 'path');
-          irisPath.setAttribute('d', pointsToPath(iris2d, true));
-          irisPath.setAttribute('fill', 'none');
-          irisPath.setAttribute('stroke', '#4a90d9');
-          irisPath.setAttribute('stroke-width', '1.8');
-          irisPath.setAttribute('mask', `url(#${maskId})`);
-          eyesLayer.appendChild(irisPath);
-
-          const pupilPath = document.createElementNS(NS, 'path');
-          pupilPath.setAttribute('d', pointsToPath(pupil2d, true));
-          pupilPath.setAttribute('fill', 'none');
-          pupilPath.setAttribute('stroke', '#111');
-          pupilPath.setAttribute('stroke-width', '1.8');
-          pupilPath.setAttribute('mask', `url(#${maskId})`);
-          eyesLayer.appendChild(pupilPath);
-        }
-      }
-
-      // Линии каркаса
-      head.lines.forEach(line => {
-        if (line.id === '10' && !document.getElementById('showGrid').checked) return;
-
-        const color = COLORS[line.color] || '#fff';
-        let width;
-        if (line.id === '1' || line.id === '7' || line.id === '6' || line.id === '11') width = 2.5;
-        else if (line.id === '9' || line.id === '10') width = 1.0;
-        else width = 1.5;
-        const dash = line.id === '3' ? '4 4' : (line.id === '10' ? '2 2' : '');
-
-        const pts3d = line.pts.map(p => transformPoint(mapLoomisTo3D(p), ax, ay, az));
-        const total = pts3d.length - 1;
-        const hasTaper = (line.taperStart !== 1 || line.taperEnd !== 1);
-
-        for (let i = 0; i < pts3d.length - 1; i++) {
-          const p1 = pts3d[i], p2 = pts3d[i+1];
-          const s1 = F / (F + p1[2]), s2 = F / (F + p2[2]);
-          let wScale = 1;
-          if (hasTaper && total > 0) {
-            wScale = line.taperStart + (line.taperEnd - line.taperStart) * (i / total);
-          }
-          drawLine('layer-main', p1[0]*s1, p1[1]*s1, p2[0]*s2, p2[1]*s2, color, width * ((s1+s2)/2) * wScale, dash);
-        }
-
-        if (line.closed && pts3d.length > 2) {
-          const p1 = pts3d[pts3d.length - 1], p2 = pts3d[0];
-          const s1 = F / (F + p1[2]), s2 = F / (F + p2[2]);
-          drawLine('layer-main', p1[0]*s1, p1[1]*s1, p2[0]*s2, p2[1]*s2, color, width * ((s1+s2)/2), dash);
-        }
-      });
-
-      // Точки
-      if (document.getElementById('showPoints').checked) {
-        const showLabels = document.getElementById('showLabels').checked;
-        head.points.forEach(pt => {
-          const p3d = transformPoint(mapLoomisTo3D(pt.p), ax, ay, az);
-          const s = F / (F + p3d[2]);
-          const x = p3d[0] * s, y = p3d[1] * s;
-          const r = Math.max(1.5, 5 * s);
-          const circle = document.createElementNS(NS, 'circle');
-          circle.setAttribute('cx', x); circle.setAttribute('cy', y); circle.setAttribute('r', r);
-          circle.setAttribute('fill', pt.color); circle.setAttribute('stroke', '#000');
-          circle.setAttribute('stroke-width', '1'); circle.setAttribute('opacity', '0.95');
-          document.getElementById('layer-points').appendChild(circle);
-          if (showLabels) {
-            const text = document.createElementNS(NS, 'text');
-            text.setAttribute('x', x + r + 4); text.setAttribute('y', y - r - 2);
-            text.setAttribute('fill', pt.color); text.setAttribute('font-size', '11');
-            text.setAttribute('font-weight', '600'); text.setAttribute('font-family', 'sans-serif');
-            text.setAttribute('stroke', '#000'); text.setAttribute('stroke-width', '3');
-            text.setAttribute('paint-order', 'stroke'); text.textContent = pt.name;
-            document.getElementById('layer-points').appendChild(text);
-          }
-        });
-      }
-    }
-
-    function drawLine(layerId, x1, y1, x2, y2, color, width, dash) {
-      if (width <= 0.01) return;
-      const line = document.createElementNS(NS, 'line');
-      line.setAttribute('x1', x1); line.setAttribute('y1', y1);
-      line.setAttribute('x2', x2); line.setAttribute('y2', y2);
-      line.setAttribute('stroke', color);
-      line.setAttribute('stroke-width', width);
-      line.setAttribute('stroke-linecap', 'round');
-      if (dash) line.setAttribute('stroke-dasharray', dash);
-      document.getElementById(layerId).appendChild(line);
-    }
-
-    // ==========================================
-    // 4. ПОДЛОЖКА
-    // ==========================================
-    const bgState = { src: null, name: null, opacity: 0.5, scale: 1.0, x: 0, y: 0 };
-    const bgImage = document.getElementById('bgImage');
-    const bgFileInput = document.getElementById('bgFileInput');
-    const bgFileName = document.getElementById('bgFileName');
-    const canvasArea = document.getElementById('canvasArea');
-
-    function updateBgTransform() {
-      if (!bgState.src) { bgImage.style.display = 'none'; return; }
-      bgImage.style.display = 'block';
-      bgImage.setAttribute('opacity', bgState.opacity);
-      const size = 600 * bgState.scale;
-      bgImage.setAttribute('x', -size / 2 + bgState.x);
-      bgImage.setAttribute('y', -size / 2 + bgState.y);
-      bgImage.setAttribute('width', size);
-      bgImage.setAttribute('height', size);
-    }
-
-    function loadBgFromFile(file) {
-      if (!file || !file.type.startsWith('image/')) { alert('Пожалуйста, выберите файл изображения'); return; }
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        bgState.src = e.target.result; bgState.name = file.name;
-        bgImage.setAttribute('href', bgState.src);
-        bgFileName.textContent = file.name; bgFileName.classList.add('has-file');
-        updateBgTransform();
-      };
-      reader.readAsDataURL(file);
-    }
-
-    function removeBg() {
-      bgState.src = null; bgState.name = null;
-      bgImage.setAttribute('href', ''); bgImage.style.display = 'none';
-      bgFileName.textContent = 'Нет файла'; bgFileName.classList.remove('has-file');
-      bgFileInput.value = '';
-      document.getElementById('bgOpacity').value = 0.5; bgState.opacity = 0.5;
-      document.getElementById('bgScale').value = 1.0; bgState.scale = 1.0;
-      document.getElementById('bgX').value = 0; bgState.x = 0;
-      document.getElementById('bgY').value = 0; bgState.y = 0;
-      document.getElementById('val-bgOpacity').textContent = '0.50';
-      document.getElementById('val-bgScale').textContent = '1.00';
-      document.getElementById('val-bgX').textContent = '0';
-      document.getElementById('val-bgY').textContent = '0';
-    }
-
-    document.getElementById('bgPickBtn').addEventListener('click', () => bgFileInput.click());
-    bgFileInput.addEventListener('change', (e) => { const f = e.target.files?.[0]; if (f) loadBgFromFile(f); });
-    document.getElementById('bgRemoveBtn').addEventListener('click', removeBg);
-
-    const bgSliders = [
-      { id: 'bgOpacity', key: 'opacity', fmt: v => v.toFixed(2) },
-      { id: 'bgScale', key: 'scale', fmt: v => v.toFixed(2) },
-      { id: 'bgX', key: 'x', fmt: v => Math.round(v) },
-      { id: 'bgY', key: 'y', fmt: v => Math.round(v) },
-    ];
-    bgSliders.forEach(({ id, key, fmt }) => {
-      document.getElementById(id).addEventListener('input', e => {
-        const v = parseFloat(e.target.value); bgState[key] = v;
-        document.getElementById(`val-${id}`).textContent = fmt(v);
-        updateBgTransform();
-      });
-    });
-
-    let dragCounter = 0;
-    canvasArea.addEventListener('dragenter', e => {
-      e.preventDefault();
-      if (e.dataTransfer.types.includes('Files')) { dragCounter++; canvasArea.classList.add('dragging'); }
-    });
-    canvasArea.addEventListener('dragleave', e => {
-      e.preventDefault(); dragCounter--;
-      if (dragCounter <= 0) { dragCounter = 0; canvasArea.classList.remove('dragging'); }
-    });
-    canvasArea.addEventListener('dragover', e => e.preventDefault());
-    canvasArea.addEventListener('drop', e => {
-      e.preventDefault(); dragCounter = 0; canvasArea.classList.remove('dragging');
-      const f = e.dataTransfer.files?.[0]; if (f) loadBgFromFile(f);
-    });
-    document.addEventListener('paste', e => {
-      const items = e.clipboardData?.items; if (!items) return;
-      for (const item of items) {
-        if (item.type.startsWith('image/')) {
-          e.preventDefault();
-          const f = item.getAsFile(); if (f) loadBgFromFile(f); break;
-        }
-      }
-    });
-
-    // ==========================================
-    // 5. УПРАВЛЕНИЕ
-    // ==========================================
-    function buildControls() {
-      const container = document.getElementById('head-controls');
-      container.innerHTML = '';
-      let currentGroup = '';
-      SHAPE_PARAMS.forEach(p => {
-        if (p.group !== currentGroup) {
-          currentGroup = p.group;
-          const title = document.createElement('div');
-          title.className = 'group-h'; title.textContent = currentGroup;
-          container.appendChild(title);
-        }
-        const group = document.createElement('div');
-        group.className = 'control-group';
-        const label = document.createElement('label');
-        const fmt = p.unit ? `${Math.round(headParams[p.key])}${p.unit}` : headParams[p.key].toFixed(2);
-        label.innerHTML = `${p.label}: <span class="value-display" id="val-${p.key}">${fmt}</span>`;
-        const input = document.createElement('input');
-        input.type = 'range'; input.min = p.min; input.max = p.max; input.step = p.step;
-        input.value = headParams[p.key];
-        input.addEventListener('input', e => {
-          headParams[p.key] = parseFloat(e.target.value);
-          const v = headParams[p.key];
-          document.getElementById(`val-${p.key}`).textContent = p.unit ? `${Math.round(v)}${p.unit}` : v.toFixed(2);
-          document.querySelectorAll('.view-presets .btn').forEach(b => b.classList.remove('active'));
-          render();
-        });
-        group.appendChild(label); group.appendChild(input);
-        container.appendChild(group);
-      });
-    }
-
-    let lastViewPreset = null;
-    ['ax', 'ay', 'az'].forEach(id => {
-      document.getElementById(id).addEventListener('input', e => {
-        document.getElementById(`val-${id}`).textContent = e.target.value + '°';
-        if (id === 'ay') lastViewPreset = null;
-        render();
-      });
-    });
-
-    window.setViewAngle = function(ax, ay, az, ayAlt = null) {
-      if (ayAlt !== null) {
-        if (lastViewPreset === ay) { ay = ayAlt; lastViewPreset = ayAlt; }
-        else { lastViewPreset = ay; }
-      } else { lastViewPreset = null; }
-      document.getElementById('ax').value = ax;
-      document.getElementById('val-ax').textContent = ax + '°';
-      let ayVal = ay % 360; if (ayVal < 0) ayVal += 360;
-      document.getElementById('ay').value = ayVal;
-      let d = ay; while (d > 180) d -= 360; while (d <= -180) d += 360;
-      document.getElementById('val-ay').textContent = d + '°';
-      document.getElementById('az').value = az;
-      document.getElementById('val-az').textContent = az + '°';
-      render();
-    };
-
-    window.setPreset = function(name) {
-      const preset = PRESETS[name]; if (!preset) return;
-      headParams = { ...defaultShape(), ...preset };
-      buildControls();
-      document.querySelectorAll('.view-presets .btn').forEach(b => b.classList.remove('active'));
-      if (event && event.target) event.target.classList.add('active');
-      render();
-    };
-
-    document.getElementById('resetRotBtn').addEventListener('click', () => {
-      lastViewPreset = null; setViewAngle(0, 0, 0);
-    });
-    document.getElementById('resetHeadBtn').addEventListener('click', () => {
-      headParams = defaultShape(); buildControls(); render();
-    });
-    ['showSphere', 'showPoints', 'showLabels', 'showGrid'].forEach(id =>
-      document.getElementById(id).addEventListener('change', render)
-    );
-
-    document.getElementById('downloadSvgBtn').addEventListener('click', () => {
-      const mainSvg = document.getElementById('svg-main').cloneNode(true);
-      const serializer = new XMLSerializer();
-      let source = serializer.serializeToString(mainSvg);
-      if (!source.match(/^<svg[^>]+xmlns="http\:\/\/www\.w3\.org\/2000\/svg"/)) {
-        source = source.replace(/^<svg/, '<svg xmlns="http://www.w3.org/2000/svg"');
-      }
-      source = '<?xml version="1.0" standalone="no"?>\r\n' + source;
-      const url = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(source);
-      const link = document.createElement("a");
-      link.href = url; link.download = "loomis_head.svg";
-      document.body.appendChild(link); link.click(); document.body.removeChild(link);
-    });
-
-    buildControls();
-    setViewAngle(0, 0, 0);
-  </script>
+  <script type="module" src="js/main.js"></script>
 </body>
 </html>
